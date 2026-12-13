@@ -496,6 +496,33 @@ body {
   font-size: 12px;
   margin-top: 25px;
 }
+.userlist .reset-box {
+  width: 320px;
+  max-width: calc(100vw - 40px);
+  box-sizing: border-box;
+}
+.userlist .reset-box input.form-control {
+  color: #2f313a;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 5px 10px;
+  margin: 0 0 10px;
+}
+.userlist .reset-title {
+  margin: 5px 0 10px;
+  font-size: 20px;
+}
+.userlist .reset-msg {
+  margin: 0 0 15px;
+  font-size: 14px;
+  text-align: center;
+}
+.userlist .reset-error {
+  margin: 0 0 10px;
+  color: #ffb4b4;
+  font-size: 13px;
+  text-align: center;
+}
 
 .item-container {
   position: relative;

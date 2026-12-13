@@ -1,70 +1,24 @@
+{{-- heimdall-gusgato: choose a new password from an emailed link. --}}
 @extends('layouts.app')
 
 @section('content')
-<div class="container">
-    <div class="row">
-        <div class="col-md-8 col-md-offset-2">
-            <div class="panel panel-default">
-                <div class="panel-heading">Reset Password</div>
-
-                <div class="panel-body">
-                    <form class="form-horizontal" method="POST" action="{{ route('password.request') }}">
-                        {{ csrf_field() }}
-
-                        <input type="hidden" name="token" value="{{ $token }}">
-
-                        <div class="form-group{{ $errors->has('email') ? ' has-error' : '' }}">
-                            <label for="email" class="col-md-4 control-label">E-Mail Address</label>
-
-                            <div class="col-md-6">
-                                <input id="email" type="email" class="form-control" name="email" value="{{ $email or old('email') }}" required autofocus>
-
-                                @if ($errors->has('email'))
-                                    <span class="help-block">
-                                        <strong>{{ $errors->first('email') }}</strong>
-                                    </span>
-                                @endif
-                            </div>
-                        </div>
-
-                        <div class="form-group{{ $errors->has('password') ? ' has-error' : '' }}">
-                            <label for="password" class="col-md-4 control-label">Password</label>
-
-                            <div class="col-md-6">
-                                <input id="password" type="password" class="form-control" name="password" required>
-
-                                @if ($errors->has('password'))
-                                    <span class="help-block">
-                                        <strong>{{ $errors->first('password') }}</strong>
-                                    </span>
-                                @endif
-                            </div>
-                        </div>
-
-                        <div class="form-group{{ $errors->has('password_confirmation') ? ' has-error' : '' }}">
-                            <label for="password-confirm" class="col-md-4 control-label">Confirm Password</label>
-                            <div class="col-md-6">
-                                <input id="password-confirm" type="password" class="form-control" name="password_confirmation" required>
-
-                                @if ($errors->has('password_confirmation'))
-                                    <span class="help-block">
-                                        <strong>{{ $errors->first('password_confirmation') }}</strong>
-                                    </span>
-                                @endif
-                            </div>
-                        </div>
-
-                        <div class="form-group">
-                            <div class="col-md-6 col-md-offset-4">
-                                <button type="submit" class="btn btn-primary">
-                                    Reset Password
-                                </button>
-                            </div>
-                        </div>
-                    </form>
-                </div>
-            </div>
+<form method="POST" action="{{ route('password.update') }}">
+    {{ csrf_field() }}
+    <input type="hidden" name="token" value="{{ $token }}">
+    <div class="userlist">
+        <div class="user reset-box">
+            <h2 class="reset-title">Choose a new password</h2>
+            <label for="email" class="sr-only">Email address</label>
+            <input id="email" type="email" class="form-control" name="email" value="{{ old('email', $email) }}" placeholder="Email address" autocomplete="email" required>
+            <label for="new-password" class="sr-only">New password</label>
+            <input id="new-password" type="password" class="form-control" name="password" placeholder="New password (8 characters or more)" autocomplete="new-password" required autofocus>
+            <label for="password-confirm" class="sr-only">New password again</label>
+            <input id="password-confirm" type="password" class="form-control" name="password_confirmation" placeholder="New password again" autocomplete="new-password" required>
+            @foreach ($errors->all() as $error)
+            <p class="reset-error">{{ $error }}</p>
+            @endforeach
+            <button type="submit" class="btn btn-primary">Set password</button>
         </div>
     </div>
-</div>
+</form>
 @endsection
