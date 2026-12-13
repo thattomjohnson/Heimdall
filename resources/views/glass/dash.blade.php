@@ -62,9 +62,12 @@
                 </summary>
                 <nav class="glass glass-menu-list" aria-label="Manage">
                     <button type="button" id="glass-appearance-open">Appearance</button>
+                    @if(\App\User::currentIsAdmin())
+                    <a href="{{ route('settings.applications') }}">Applications</a>
                     <a href="{{ route('items.index') }}">Apps</a>
                     <a href="{{ route('tags.index') }}">Tags</a>
-                    @if($current_user->id === 1 && ! config('app.auth_roles_enable'))
+                    @endif
+                    @if($current_user->isAdmin() && ! config('app.auth_roles_enable'))
                     <a href="{{ route('users.index') }}">Users</a>
                     @endif
                     <a href="{{ route('settings.index') }}">Settings</a>
@@ -86,6 +89,9 @@
 
     @if ($message = Session::get('success'))
     <p class="glass glass-flash" role="status">{{ $message }}</p>
+    @endif
+    @if ($errors->has('apps'))
+    <p class="glass glass-flash" role="status">{{ $errors->first('apps') }}</p>
     @endif
 
     @if($enable_auth_admin_controls)
@@ -122,7 +128,11 @@
     </main>
 
     @if($apps->isEmpty())
-    <p class="glass glass-empty">No apps pinned yet. <a href="{{ route('items.create') }}">Add your first app</a>, or pin one from the <a href="{{ route('items.index') }}">app list</a>.</p>
+    @if(\App\User::currentIsAdmin())
+    <p class="glass glass-empty">No apps pinned yet. <a href="{{ route('items.create') }}">Add an app</a>, give it out in <a href="{{ route('settings.applications') }}">Applications</a>, or pin one on the <a href="{{ route('dash.classic') }}">Classic dashboard</a>.</p>
+    @else
+    <p class="glass glass-empty">No apps pinned yet. Pin the apps you've been given on the <a href="{{ route('dash.classic') }}">Classic dashboard</a>, or ask an admin for more.</p>
+    @endif
     @endif
 </div>
 

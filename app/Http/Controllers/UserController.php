@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Item;
+use App\Library\Library;
 use App\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -77,7 +78,13 @@ class UserController extends Controller
             $user->autologin = (string) Str::uuid();
         }
 
+        // heimdall-gusgato 0.10.0: only admins reach this page (CheckAllowed), so they may set it.
+        $user->is_admin = (bool) $request->input('is_admin');
+
         $user->save();
+
+        // A new user gets every app and tag marked for everyone.
+        Library::welcome($user);
 
         $route = route('dash', []);
 
@@ -137,6 +144,11 @@ class UserController extends Controller
             $user->autologin = (is_null($user->autologin)) ? (string) Str::uuid() : $user->autologin;
         } else {
             $user->autologin = null;
+        }
+
+        // User 1 stays an admin; nobody can take their own admin away and lock themselves out.
+        if ((int) $user->id !== 1 && (int) $user->id !== (int) User::currentUser()->getId()) {
+            $user->is_admin = (bool) $request->input('is_admin');
         }
 
         $user->save();

@@ -11,9 +11,13 @@
                 </div>
                 @if($index === 0)
                 <div class="module-actions">
+                    @if(\App\User::currentIsAdmin())
+                    {{-- heimdall-gusgato 0.10.0 --}}
+                    <a href="{{ route('settings.applications') }}" class="button"><i class="fas fa-th-list"></i><span>Applications</span></a>
                     <a href="{{ route('items.import', []) }}" id="item-import" class="button"><i class="fas fa-file-arrow-up"></i><span>{{ __('import') }}</span></a>
+                    @endif
                     <a href="#export" id="item-export" class="button"><i class="fas fa-file-arrow-down"></i><span>{{ __('export') }}</span></a>
-                    @if(\App\User::currentUser()?->getId() === 1)
+                    @if(\App\User::currentIsAdmin())
                     {{-- heimdall-gusgato 0.9.0 --}}
                     <a href="{{ route('settings.diagnostics') }}" class="button"><i class="fas fa-stethoscope"></i><span>Diagnostics</span></a>
                     @endif

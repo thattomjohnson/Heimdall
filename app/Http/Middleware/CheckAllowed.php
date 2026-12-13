@@ -23,9 +23,9 @@ class CheckAllowed
         $route = Route::currentRouteName();
         $current_user = User::currentUser();
 
-        // Non admin users can't access users management
+        // Non admin users can't access users management (heimdall-gusgato 0.10.0: any admin can)
         if (str_is('users*', $route)) {
-            if ($current_user->getId() !== 1) {
+            if (! $current_user->isAdmin()) {
                 return redirect()->route('dash');
             }
         }

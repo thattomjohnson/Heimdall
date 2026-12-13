@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -81,6 +82,12 @@ class Item extends Model
 {
     use SoftDeletes;
 
+    /** heimdall-gusgato 0.10.0: owner of library entries; no dashboard shows them. */
+    public const LIBRARY_USER = -1;
+
+    /** Set by the manage-apps middleware for admins: item queries then see the library. */
+    public static bool $library = false;
+
     use HasFactory;
 
     protected static function boot(): void
@@ -88,6 +95,16 @@ class Item extends Model
         parent::boot();
 
         static::addGlobalScope('user_id', function (Builder $builder) {
+            // heimdall-gusgato 0.10.0: on the admin's app and tag pages, work on the library.
+            if (self::$library) {
+                // The home dashboard (id 0) stays reachable: entries can be placed on it.
+                $builder->where(function ($query) {
+                    $query->where('user_id', self::LIBRARY_USER)->orWhere('items.id', 0);
+                });
+
+                return;
+            }
+
             $current_user = User::currentUser();
             if ($current_user) {
                 $builder->where(function ($query) use ($current_user) {
@@ -113,12 +130,49 @@ class Item extends Model
         'type',
         'class',
         'user_id',
+        'library_id',
+        'for_everyone',
         'tag_id',
         'appid',
         'role',
     ];
 
 
+
+    /**
+     * heimdall-gusgato 0.10.0: the users' copies of this library entry, trashed ones included.
+     */
+    public function copies(): HasMany
+    {
+        return $this->hasMany(self::class, 'library_id')->withoutGlobalScope('user_id')->withTrashed();
+    }
+
+    /** Who a newly made app or tag belongs to: the library on admin pages, else the current user. */
+    public static function ownerForNew(): int
+    {
+        return self::$library ? self::LIBRARY_USER : (int) User::currentUser()->getId();
+    }
+
+    /**
+     * On admin pages, the library entry for an id: the entry itself, or the entry behind a
+     * user's copy (so Edit on a dashboard tile opens the app it came from).
+     */
+    public static function findEntry(int $id): ?self
+    {
+        $item = self::withTrashed()->find($id);
+        if ($item !== null || ! self::$library) {
+            return $item;
+        }
+
+        $libraryId = self::withoutGlobalScope('user_id')->withTrashed()->whereKey($id)->value('library_id');
+
+        return $libraryId ? self::withTrashed()->find($libraryId) : null;
+    }
+
+    public function isLibraryEntry(): bool
+    {
+        return (int) $this->user_id === self::LIBRARY_USER;
+    }
 
     /**
      * Scope a query to only include pinned items.

@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Auth;
  * @property string|null $password
  * @property string|null $autologin
  * @property int $public_front
+ * @property bool $is_admin
  * @property string|null $remember_token
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
@@ -89,6 +90,26 @@ class User extends Authenticatable
         }
 
         return Auth::check() && Auth::user()->id === $this->getId();
+    }
+
+    /**
+     * heimdall-gusgato 0.10.0: admins keep the app library, assign apps and manage users.
+     * User 1 is always an admin.
+     */
+    public function isAdmin(): bool
+    {
+        return (int) $this->id === 1 || (bool) $this->is_admin;
+    }
+
+    /**
+     * Whether the current visitor may use admin pages: the shown user is an admin and the
+     * visitor may act as them (signed in as them, or they have no password).
+     */
+    public static function currentIsAdmin(): bool
+    {
+        $user = self::currentUser();
+
+        return $user !== null && $user->isAdmin() && $user->isOpenToVisitor();
     }
 
     /**

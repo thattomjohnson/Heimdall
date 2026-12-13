@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Item;
+use App\Library\Library;
 use App\User;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
@@ -66,18 +67,18 @@ class TagController extends Controller
 
         $slug = str_slug($request->title, '-', 'en_US');
 
-        $current_user = User::currentUser();
-
-        // set item type to tag
+        // set item type to tag (heimdall-gusgato 0.10.0: new tags go into the library)
         $request->merge([
             'type' => '1',
             'url' => $slug,
-            'user_id' => $current_user->getId(),
+            'user_id' => Item::ownerForNew(),
         ]);
-        //die(print_r($request->all()));
-        Item::create($request->all());
+        $tag = Item::create($request->all());
+        if ($tag->isLibraryEntry()) {
+            Library::assign($tag, [(int) User::currentUser()->getId()], false);
+        }
 
-        $route = route('dash', []);
+        $route = route('settings.applications', []);
 
         return redirect($route)
             ->with('success', __('app.alert.success.tag_created'));
@@ -106,8 +107,9 @@ class TagController extends Controller
      */
     public function edit(int $id): View
     {
-        // Get the item
-        $item = Item::find($id);
+        // Get the item (a dashboard tag's id opens its library entry)
+        $item = Item::findEntry($id);
+        abort_if($item === null, 404);
 
         // show the edit form and pass the nerd
         return view('tags.edit')
@@ -137,10 +139,16 @@ class TagController extends Controller
             'url' => $slug,
         ]);
 
-        // Exclude user_id so an update can never reassign ownership
-        Item::find($id)->update($request->except(['user_id']));
+        $entry = Item::findEntry($id);
+        abort_if($entry === null, 404);
 
-        $route = route('dash', []);
+        // Exclude user_id so an update can never reassign ownership
+        $entry->update($request->except(['user_id']));
+        if ($entry->isLibraryEntry()) {
+            Library::propagate($entry);
+        }
+
+        $route = route('settings.applications', []);
 
         return redirect($route)
         ->with('success', __('app.alert.success.tag_updated'));
@@ -151,14 +159,17 @@ class TagController extends Controller
      */
     public function destroy(Request $request, int $id): RedirectResponse
     {
-        //
         $force = (bool) $request->input('force');
+        $entry = Item::findEntry($id);
+        abort_if($entry === null || (int) $entry->id === 0, 404);
+
+        // Users' copies go (or come back) with the library entry.
         if ($force) {
-            Item::withTrashed()
-                ->where('id', $id)
-                ->forceDelete();
+            Library::remove($entry);
+            $entry->forceDelete();
         } else {
-            Item::find($id)->delete();
+            Library::trash($entry);
+            $entry->delete();
         }
 
         $route = route('tags.index', []);
@@ -172,10 +183,10 @@ class TagController extends Controller
      */
     public function restore(int $id): RedirectResponse
     {
-        //
-        Item::withTrashed()
-                ->where('id', $id)
-                ->restore();
+        $entry = Item::withTrashed()->find($id);
+        abort_if($entry === null, 404);
+        $entry->restore();
+        Library::restore($entry);
         $route = route('tags.index', []);
 
         return redirect($route)
@@ -197,6 +208,9 @@ class TagController extends Controller
             // only add items, not cats
             if ((int) $item->type === 0) {
                 $tag->children()->attach($item);
+                if ($item->isLibraryEntry()) {
+                    Library::propagate($item);
+                }
 
                 return 1;
             }

@@ -12,7 +12,7 @@ class ItemListTest extends TestCase
 
     protected function addItemWithTitleToDB($title)
     {
-        Item::factory()
+        Item::factory()->library()
             ->create([
                 'title' => $title
             ]);

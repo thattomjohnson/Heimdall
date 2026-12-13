@@ -82,6 +82,19 @@
                     </label>
                     
                 </div>
+            {{-- heimdall-gusgato 0.10.0: admins keep the app library, give out apps and manage users.
+                 User 1 is always an admin, and you can't take your own admin away. --}}
+            <?php
+                $locked = isset($user->id) && ((int) $user->id === 1 || (int) $user->id === (int) \App\User::currentUser()->getId());
+            ?>
+            <div class="input">
+                    <label>Admin</label>
+                    <label class="switch">
+                        <input type="checkbox" name="is_admin" value="1" @checked(isset($user) && $user->isAdmin()) @disabled($locked) />
+                        <span class="slider round"></span>
+                    </label>
+                    @if($locked)<small>{{ (int) ($user->id ?? 0) === 1 ? 'User 1 is always an admin.' : "You can't remove your own admin." }}</small>@endif
+                </div>
     
                         
         </div>

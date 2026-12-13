@@ -30,6 +30,9 @@
                         {{-- heimdall-gusgato: Needs Tailscale badge --}}
                         <span class="item-ts" title="Needs Tailscale">TS<span class="sr-only"> (needs Tailscale)</span></span>
                         @endif
+                        @if(\App\User::currentIsAdmin())
+                        {{-- heimdall-gusgato 0.10.0: opens the library entry this tile came from --}}
                         <a class="item-edit" href="{{ route($app->link_type.'.edit', [ $app->id ]) }}"><i class="fas fa-pencil"></i></a>
+                        @endif
                         @if((string)$app->appdescription !== '')<div class="tooltip">{{ $app->appdescription }}</div>@endif
                     </section>
