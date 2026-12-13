@@ -3,13 +3,14 @@
     $desktop_url = $bg ? asset('storage/'.$bg) : '';
     $phone_url = $phone_bg ? asset('storage/'.$phone_bg) : '';
     $current_accent = $appearance->accentColour();
+    $avatar_url = $current_user->avatar ? asset('storage/'.$current_user->avatar) : '';
 ?>
 <aside class="glass appearance" id="glass-appearance" aria-labelledby="appearance-title" hidden>
     <form id="appearance-form" data-url="{{ route('appearance.update') }}" novalidate
           data-desktop="{{ $desktop_url }}" data-phone="{{ $phone_url }}"
           data-accent="{{ $current_accent }}" data-dim="{{ $appearance->dim }}" data-blur="{{ $appearance->blur }}"
           data-focus-x="{{ $appearance->focus_x }}" data-focus-y="{{ $appearance->focus_y }}"
-          data-view="{{ $appearance->defaultView() }}">
+          data-view="{{ $appearance->defaultView() }}" data-avatar="{{ $avatar_url }}">
         <div class="appearance-head">
             <h2 id="appearance-title">Appearance</h2>
             <button type="button" class="appearance-close" id="appearance-close" aria-label="Close without saving">
@@ -17,6 +18,23 @@
             </button>
         </div>
         <p class="appearance-note">Only you see these. Changes preview behind this panel until you save.</p>
+
+        <fieldset class="appearance-group">
+            <legend>Profile photo</legend>
+            <div class="appearance-phone-row">
+                <span class="appearance-avatar" id="appearance-avatar-preview" aria-hidden="true" data-initial="{{ mb_strtoupper(mb_substr($current_user->username, 0, 1)) }}"></span>
+                <div class="appearance-stack">
+                    <p class="appearance-help">Cropped to a square from the middle of the picture. Shown on your dashboards and in the user list.</p>
+                    <div class="appearance-row">
+                        <label class="glass-btn glass-btn-outline appearance-file">
+                            <span>Choose photo</span>
+                            <input type="file" id="appearance-avatar" accept="image/*" class="sr-only">
+                        </label>
+                        <button type="button" class="glass-btn glass-btn-outline" id="appearance-avatar-remove">Remove</button>
+                    </div>
+                </div>
+            </div>
+        </fieldset>
 
         <fieldset class="appearance-group">
             <legend>Start page</legend>

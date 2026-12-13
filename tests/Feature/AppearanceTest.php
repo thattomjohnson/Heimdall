@@ -282,4 +282,73 @@ class AppearanceTest extends TestCase
             ->assertSee('name="default_view" value="classic"', false);
         $this->get('/classic')->assertOk()->assertSee('/glass#appearance', false);
     }
+
+    /**
+     * A PNG header of the given size: enough for the mimes and dimensions rules, no GD needed.
+     */
+    private function png(int $width, int $height): string
+    {
+        $chunk = fn (string $type, string $data) => pack('N', strlen($data)).$type.$data.pack('N', crc32($type.$data));
+
+        return "\x89PNG\r\n\x1a\n"
+            .$chunk('IHDR', pack('NNCCCCC', $width, $height, 8, 2, 0, 0, 0))
+            .$chunk('IDAT', gzcompress(str_repeat("\0".str_repeat("\0\0\0", $width), $height)))
+            .$chunk('IEND', '');
+    }
+
+    public function test_sets_and_removes_the_profile_photo(): void
+    {
+        $this->seed();
+        $user = $this->actAs();
+
+        $this->post('/appearance', $this->fields([
+            'avatar' => UploadedFile::fake()->createWithContent('avatar.png', $this->png(8, 8)),
+        ]), ['Accept' => 'application/json'])->assertOk()->assertJsonPath('avatar', fn ($url) => str_contains($url, '/storage/avatars/'));
+
+        $path = $user->fresh()->avatar;
+        $this->assertStringStartsWith('avatars/', $path);
+        Storage::disk('public')->assertExists($path);
+        $this->assertSame($path, session('current_user')->avatar);
+
+        $this->postJson('/appearance', $this->fields(['remove_avatar' => true]))
+            ->assertOk()->assertJson(['avatar' => null]);
+        $this->assertNull($user->fresh()->avatar);
+        Storage::disk('public')->assertExists($path);
+    }
+
+    public function test_saving_the_look_leaves_the_profile_photo_alone(): void
+    {
+        $this->seed();
+        $user = $this->actAs(['avatar' => 'avatars/me.jpg']);
+
+        $this->postJson('/appearance', $this->fields())->assertOk()->assertJsonPath('avatar', fn ($url) => str_ends_with($url, 'avatars/me.jpg'));
+        $this->assertSame('avatars/me.jpg', $user->fresh()->avatar);
+    }
+
+    public function test_rejects_a_profile_photo_that_is_too_big_or_not_an_image(): void
+    {
+        $this->seed();
+        $user = $this->actAs();
+
+        $this->post('/appearance', $this->fields([
+            'avatar' => UploadedFile::fake()->createWithContent('avatar.png', $this->png(1200, 1200)),
+        ]), ['Accept' => 'application/json'])->assertStatus(422)->assertJsonValidationErrors('avatar');
+
+        $this->post('/appearance', $this->fields([
+            'avatar' => UploadedFile::fake()->createWithContent('avatar.jpg', '<svg xmlns="http://www.w3.org/2000/svg"/>'),
+        ]), ['Accept' => 'application/json'])->assertStatus(422)->assertJsonValidationErrors('avatar');
+
+        $this->assertNull($user->fresh()->avatar);
+    }
+
+    public function test_the_panel_shows_the_profile_photo(): void
+    {
+        $this->seed();
+        $this->actAs(['avatar' => 'avatars/me.jpg', 'username' => 'eva']);
+
+        $this->get('/glass')->assertOk()
+            ->assertSee('data-avatar="http', false)
+            ->assertSee('data-initial="E"', false)
+            ->assertSee('id="appearance-avatar"', false);
+    }
 }
