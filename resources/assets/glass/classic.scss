@@ -1,0 +1,49 @@
+// heimdall-gusgato: the Glass widget styles, scoped to the widget strip above
+// the classic tiles so none of them leak into the upstream dashboard.
+@use "sass:meta";
+
+.classic-widgets {
+  // glass.scss sets these on :root; here they live on the strip itself.
+  // --accent, --accent-ink and --blur come from the user's look (inline style).
+  --ink: #f4f6f8;
+  --ink-2: rgba(255, 255, 255, 0.76);
+  --panel: rgba(14, 18, 24, 0.58);
+  --panel-line: rgba(255, 255, 255, 0.12);
+  --chip: rgba(255, 255, 255, 0.08);
+  --chip-hover: rgba(255, 255, 255, 0.15);
+  --radius: 20px;
+  --gap: 8px;
+
+  width: 100%;
+  max-width: 1440px;
+  align-self: stretch;
+  margin: 0 auto;
+  box-sizing: border-box;
+  color: var(--ink);
+  font-family: "Manrope Variable", "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: left;
+
+  @include meta.load-css("glass");
+
+  .glass-page {
+    padding: 0 12px 12px;
+    gap: 10px;
+  }
+
+  .classic-widgets-bar {
+    display: flex;
+    justify-content: flex-end;
+    margin: 0 var(--gap);
+  }
+
+  .glass-page.editing .classic-widgets-bar {
+    display: none;
+  }
+
+  // With no widgets yet, the strip is only the "Add widgets" button.
+  &.is-empty .glass-page:not(.editing) .grid-stack {
+    display: none;
+  }
+}

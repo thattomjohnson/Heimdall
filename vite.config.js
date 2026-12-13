@@ -10,6 +10,8 @@ export default defineConfig(({ mode }) => ({
         // heimdall-gusgato: Glass dashboard
         "resources/assets/glass/glass.scss",
         "resources/assets/glass/glass.js",
+        // heimdall-gusgato: the widget strip on the classic dashboard
+        "resources/assets/glass/classic.scss",
       ],
     }),
   ],

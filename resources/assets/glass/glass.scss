@@ -261,6 +261,10 @@ a {
 // Edit mode
 
 .glass-editbar {
+  // backdrop-filter makes the bar its own stacking context; lift it above the
+  // grid so the Add widget menu opens over the widgets, not under them.
+  position: relative;
+  z-index: 20;
   margin: 0 var(--gap);
   display: flex;
   flex-wrap: wrap;

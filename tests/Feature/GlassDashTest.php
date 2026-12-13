@@ -137,6 +137,6 @@ class GlassDashTest extends TestCase
         $response = $this->get('/');
 
         $response->assertStatus(200);
-        $response->assertDontSee('id="glass-grid"', false);
+        $response->assertDontSee('class="glass-body', false);
     }
 }
