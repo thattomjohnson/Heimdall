@@ -104,6 +104,7 @@
                 @endforeach
             </div>
         </details>
+        <button type="button" class="glass-btn glass-btn-outline" id="glass-undo" title="Undo (Ctrl+Z or ⌘Z)" disabled>Undo</button>
         <button type="button" class="glass-btn glass-btn-outline" id="glass-cancel">Cancel</button>
         <button type="button" class="glass-btn glass-btn-accent" id="glass-save">Save layout</button>
         <p class="glass-save-status" id="glass-status" role="status" aria-live="polite"></p>
