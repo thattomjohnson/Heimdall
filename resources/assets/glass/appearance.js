@@ -5,9 +5,18 @@
 // wherever the browser can open HEIC.
 
 const MAX_EDGE = 3840;
-const PROPS = ["--accent", "--accent-ink", "--dim", "--blur", "--focus", "--bg-image", "--bg-image-phone"];
+const PROPS = [
+  "--accent",
+  "--accent-ink",
+  "--dim",
+  "--blur",
+  "--focus",
+  "--bg-image",
+  "--bg-image-phone",
+];
 
-const hexToRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const hexToRgb = (hex) =>
+  [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
 const luminance = (hex) => {
   const [r, g, b] = hexToRgb(hex).map((c) => {
@@ -24,7 +33,9 @@ const hslToHex = (h, s, l) => {
   const f = (n) => {
     const k = (n + h / 30) % 12;
     const c = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
-    return Math.round(c * 255).toString(16).padStart(2, "0");
+    return Math.round(c * 255)
+      .toString(16)
+      .padStart(2, "0");
   };
   return `#${f(0)}${f(8)}${f(4)}`.toUpperCase();
 };
@@ -69,7 +80,10 @@ const loadImage = (url) =>
   new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error("This browser can't open that picture. Try a JPEG or PNG."));
+    img.onerror = () =>
+      reject(
+        new Error("This browser can't open that picture. Try a JPEG or PNG.")
+      );
     img.src = url;
   });
 
@@ -78,13 +92,21 @@ const prepareImage = async (file) => {
   const source = URL.createObjectURL(file);
   try {
     const img = await loadImage(source);
-    const scale = Math.min(1, MAX_EDGE / Math.max(img.naturalWidth, img.naturalHeight));
+    const scale = Math.min(
+      1,
+      MAX_EDGE / Math.max(img.naturalWidth, img.naturalHeight)
+    );
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(img.naturalWidth * scale);
     canvas.height = Math.round(img.naturalHeight * scale);
     canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
     const blob = await new Promise((resolve, reject) => {
-      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Couldn't re-save the picture."))), "image/jpeg", 0.86);
+      canvas.toBlob(
+        (b) =>
+          b ? resolve(b) : reject(new Error("Couldn't re-save the picture.")),
+        "image/jpeg",
+        0.86
+      );
     });
     return { blob, url: URL.createObjectURL(blob), img };
   } finally {
@@ -98,7 +120,7 @@ export default function initAppearance() {
   const opener = document.getElementById("glass-appearance-open");
   if (!panel || !form || !opener) return;
 
-  const body = document.body;
+  const { body } = document;
   const $ = (id) => document.getElementById(id);
   const status = $("appearance-status");
   const focusBox = $("appearance-focus");
@@ -129,38 +151,66 @@ export default function initAppearance() {
     body.style.setProperty("--dim", String(state.dim / 100));
     body.style.setProperty("--blur", `${state.blur}px`);
     body.style.setProperty("--focus", `${state.fx}% ${state.fy}%`);
-    if (state.desktop) body.style.setProperty("--bg-image", `url("${state.desktop}")`);
+    if (state.desktop)
+      body.style.setProperty("--bg-image", `url("${state.desktop}")`);
     else body.style.removeProperty("--bg-image");
-    if (state.phone) body.style.setProperty("--bg-image-phone", `url("${state.phone}")`);
+    if (state.phone)
+      body.style.setProperty("--bg-image-phone", `url("${state.phone}")`);
     else body.style.removeProperty("--bg-image-phone");
     body.classList.toggle("has-bg", Boolean(state.desktop));
     body.classList.toggle("has-phone-bg", Boolean(state.phone));
 
-    desktopPreview.style.backgroundImage = state.desktop ? `url("${state.desktop}")` : "";
+    desktopPreview.style.backgroundImage = state.desktop
+      ? `url("${state.desktop}")`
+      : "";
     desktopPreview.style.backgroundPosition = `${state.fx}% ${state.fy}%`;
     focusDot.style.left = `${state.fx}%`;
     focusDot.style.top = `${state.fy}%`;
     focusDot.hidden = !state.desktop;
-    focusBox.setAttribute("aria-label", `Focus point: ${state.fx}% across, ${state.fy}% down`);
-    phonePreview.style.backgroundImage = state.phone ? `url("${state.phone}")` : state.desktop ? `url("${state.desktop}")` : "";
+    focusBox.setAttribute(
+      "aria-label",
+      `Focus point: ${state.fx}% across, ${state.fy}% down`
+    );
+    phonePreview.style.backgroundImage = state.phone
+      ? `url("${state.phone}")`
+      : state.desktop
+      ? `url("${state.desktop}")`
+      : "";
 
     dim.value = state.dim;
     blur.value = state.blur;
     $("appearance-dim-out").textContent = `${state.dim}%`;
     $("appearance-blur-out").textContent = `${state.blur} px`;
-    form.querySelectorAll(".appearance-swatch[data-accent]").forEach((swatch) => {
-      swatch.setAttribute("aria-pressed", String(swatch.dataset.accent.toUpperCase() === state.accent.toUpperCase()));
-    });
+    form
+      .querySelectorAll(".appearance-swatch[data-accent]")
+      .forEach((swatch) => {
+        swatch.setAttribute(
+          "aria-pressed",
+          String(
+            swatch.dataset.accent.toUpperCase() === state.accent.toUpperCase()
+          )
+        );
+      });
     custom.value = state.accent.toLowerCase();
   };
 
   const open = () => {
-    state = { ...saved, desktopBlob: null, phoneBlob: null, removeDesktop: false, removePhone: false };
-    savedStyle = Object.fromEntries(PROPS.map((p) => [p, body.style.getPropertyValue(p)]));
+    state = {
+      ...saved,
+      desktopBlob: null,
+      phoneBlob: null,
+      removeDesktop: false,
+      removePhone: false,
+    };
+    savedStyle = Object.fromEntries(
+      PROPS.map((p) => [p, body.style.getPropertyValue(p)])
+    );
     savedClasses = body.className;
     status.textContent = "";
     suggested.hidden = true;
-    document.querySelectorAll(".glass-menu[open]").forEach((menu) => menu.removeAttribute("open"));
+    document
+      .querySelectorAll(".glass-menu[open]")
+      .forEach((menu) => menu.removeAttribute("open"));
     panel.hidden = false;
     render();
     $("appearance-close").focus();
@@ -168,7 +218,11 @@ export default function initAppearance() {
 
   const close = (revert) => {
     if (revert) {
-      PROPS.forEach((p) => (savedStyle[p] ? body.style.setProperty(p, savedStyle[p]) : body.style.removeProperty(p)));
+      PROPS.forEach((p) =>
+        savedStyle[p]
+          ? body.style.setProperty(p, savedStyle[p])
+          : body.style.removeProperty(p)
+      );
       body.className = savedClasses;
     }
     panel.hidden = true;
@@ -190,16 +244,30 @@ export default function initAppearance() {
     try {
       const { blob, url, img } = await prepareImage(file);
       if (which === "desktop") {
-        Object.assign(state, { desktop: url, desktopBlob: blob, removeDesktop: false, fx: 50, fy: 50 });
+        Object.assign(state, {
+          desktop: url,
+          desktopBlob: blob,
+          removeDesktop: false,
+          fx: 50,
+          fy: 50,
+        });
         const accent = suggestAccent(img);
         if (accent) {
           suggested.dataset.accent = accent;
-          suggested.querySelector(".appearance-swatch-chip").style.background = accent;
-          suggested.setAttribute("aria-label", `Accent from picture, ${accent}`);
+          suggested.querySelector(".appearance-swatch-chip").style.background =
+            accent;
+          suggested.setAttribute(
+            "aria-label",
+            `Accent from picture, ${accent}`
+          );
           suggested.hidden = false;
         }
       } else {
-        Object.assign(state, { phone: url, phoneBlob: blob, removePhone: false });
+        Object.assign(state, {
+          phone: url,
+          phoneBlob: blob,
+          removePhone: false,
+        });
       }
       status.textContent = "";
       render();
@@ -211,7 +279,11 @@ export default function initAppearance() {
   $("appearance-phone").addEventListener("change", pick("phone"));
 
   $("appearance-desktop-remove").addEventListener("click", () => {
-    Object.assign(state, { desktop: "", desktopBlob: null, removeDesktop: true });
+    Object.assign(state, {
+      desktop: "",
+      desktopBlob: null,
+      removeDesktop: true,
+    });
     render();
   });
   $("appearance-phone-remove").addEventListener("click", () => {
@@ -222,12 +294,27 @@ export default function initAppearance() {
   focusBox.addEventListener("click", (event) => {
     if (!state.desktop || event.detail === 0) return; // keyboard "clicks" have detail 0
     const rect = focusBox.getBoundingClientRect();
-    state.fx = Math.round(Math.min(100, Math.max(0, ((event.clientX - rect.left) / rect.width) * 100)));
-    state.fy = Math.round(Math.min(100, Math.max(0, ((event.clientY - rect.top) / rect.height) * 100)));
+    state.fx = Math.round(
+      Math.min(
+        100,
+        Math.max(0, ((event.clientX - rect.left) / rect.width) * 100)
+      )
+    );
+    state.fy = Math.round(
+      Math.min(
+        100,
+        Math.max(0, ((event.clientY - rect.top) / rect.height) * 100)
+      )
+    );
     render();
   });
   focusBox.addEventListener("keydown", (event) => {
-    const step = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, -5], ArrowDown: [0, 5] }[event.key];
+    const step = {
+      ArrowLeft: [-5, 0],
+      ArrowRight: [5, 0],
+      ArrowUp: [0, -5],
+      ArrowDown: [0, 5],
+    }[event.key];
     if (!step || !state.desktop) return;
     event.preventDefault();
     state.fx = Math.min(100, Math.max(0, state.fx + step[0]));
@@ -243,13 +330,15 @@ export default function initAppearance() {
     state.blur = Number(blur.value);
     render();
   });
-  form.querySelectorAll(".appearance-swatch[data-accent], #appearance-suggested").forEach((swatch) => {
-    swatch.addEventListener("click", () => {
-      if (!swatch.dataset.accent) return;
-      state.accent = swatch.dataset.accent.toUpperCase();
-      render();
+  form
+    .querySelectorAll(".appearance-swatch[data-accent], #appearance-suggested")
+    .forEach((swatch) => {
+      swatch.addEventListener("click", () => {
+        if (!swatch.dataset.accent) return;
+        state.accent = swatch.dataset.accent.toUpperCase();
+        render();
+      });
     });
-  });
   custom.addEventListener("input", () => {
     state.accent = custom.value.toUpperCase();
     render();
@@ -263,15 +352,19 @@ export default function initAppearance() {
     data.append("focus_x", String(state.fx));
     data.append("focus_y", String(state.fy));
     data.append("accent", state.accent);
-    if (state.desktopBlob) data.append("desktop", state.desktopBlob, "background.jpg");
+    if (state.desktopBlob)
+      data.append("desktop", state.desktopBlob, "background.jpg");
     else if (state.removeDesktop) data.append("remove_desktop", "1");
-    if (state.phoneBlob) data.append("phone", state.phoneBlob, "background-phone.jpg");
+    if (state.phoneBlob)
+      data.append("phone", state.phoneBlob, "background-phone.jpg");
     else if (state.removePhone) data.append("remove_phone", "1");
 
     status.textContent = "Saving…";
     $("appearance-save").disabled = true;
     try {
-      const token = document.querySelector('meta[name="csrf-token"]').getAttribute("content");
+      const token = document
+        .querySelector('meta[name="csrf-token"]')
+        .getAttribute("content");
       const response = await fetch(form.dataset.url, {
         method: "POST",
         headers: { Accept: "application/json", "X-CSRF-TOKEN": token },
@@ -281,7 +374,9 @@ export default function initAppearance() {
       const result = await response.json().catch(() => ({}));
       if (!response.ok) {
         const first = result.errors ? Object.values(result.errors)[0][0] : null;
-        throw new Error(first || result.message || `The server answered ${response.status}.`);
+        throw new Error(
+          first || result.message || `The server answered ${response.status}.`
+        );
       }
       Object.assign(saved, {
         desktop: result.desktop || "",

@@ -6110,7 +6110,7 @@ function initAppearance() {
 	const form = document.getElementById("appearance-form");
 	const opener = document.getElementById("glass-appearance-open");
 	if (!panel || !form || !opener) return;
-	const body = document.body;
+	const { body } = document;
 	const $ = (id) => document.getElementById(id);
 	const status = $("appearance-status");
 	const focusBox = $("appearance-focus");
@@ -6532,7 +6532,10 @@ function initLive() {
 		latest = null;
 	}
 	function draw() {
-		if (!latest) return;
+		if (!latest) {
+			document.querySelectorAll("[data-live-body]").forEach((body) => body.replaceChildren(note("Sign in to see this.")));
+			return;
+		}
 		const nowMs = Date.now();
 		document.querySelectorAll("[data-live]").forEach((widget) => {
 			var _latest$feeds;

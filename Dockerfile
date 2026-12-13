@@ -8,6 +8,8 @@
 # Bump BASE deliberately (never :latest) when merging a new upstream tag; record it in VERSION's PR.
 ARG BASE=lscr.io/linuxserver/heimdall:v2.8.5-ls376
 FROM ${BASE}
+# Redeclared so the label below can read it (an ARG before FROM is out of scope after it).
+ARG BASE
 
 ARG VERSION=dev
 ARG REVISION=unknown
@@ -15,7 +17,7 @@ LABEL org.opencontainers.image.title="heimdall-gusgato" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.revision="${REVISION}" \
       org.opencontainers.image.source="https://github.com/thattomjohnson/heimdall" \
-      org.opencontainers.image.base.name="lscr.io/linuxserver/heimdall:v2.8.5-ls376" \
+      org.opencontainers.image.base.name="${BASE}" \
       gusgato.upstream.heimdall="v2.8.5"
 
 # Replace the upstream release tarball with this fork's tree (filtered by .dockerignore).

@@ -1,6 +1,9 @@
 name: Tests (PHP)
 
-on: [pull_request]
+on:
+  pull_request:
+  push:
+    branches: [gusgato]
 
 jobs:
   tests:
@@ -15,16 +18,7 @@ jobs:
           php-version: '8.4'
           extensions: mbstring, dom, fileinfo, mysql, libxml, xml, xmlwriter, dom, tokenizer, filter, json, phar, pcre, openssl, pdo, intl, curl
 
-      - name: Cache composer dependencies
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: vendor
-          key: composer-${{ hashFiles('composer.lock') }}
-
-      #- name: Run composer install
-      #  run: composer install -n --prefer-dist
-      #  env:
-      #    APP_ENV: testing
+      # vendor/ is committed, so there is nothing to install or cache.
 
       - name: Prepare Laravel Application
         run: |
