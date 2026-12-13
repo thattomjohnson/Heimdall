@@ -106,6 +106,7 @@ class Item extends Model
         'appdescription',
         'description',
         'pinned',
+        'tailscale',
         'order',
         'type',
         'class',

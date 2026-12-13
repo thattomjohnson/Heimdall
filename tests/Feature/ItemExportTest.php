@@ -37,7 +37,7 @@ class ItemExportTest extends TestCase
 
         $response = $this->get('api/item');
 
-        $response->assertExactJson([$exampleItem + ["pinned_order" => 0, "tags" => []]]);
+        $response->assertExactJson([$exampleItem + ["pinned_order" => 0, "tailscale" => 0, "tags" => []]]);
     }
 
     public function test_exports_pinned_status_for_items(): void

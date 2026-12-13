@@ -500,6 +500,21 @@ body {
 .item-container {
   position: relative;
 }
+.item-container .item-ts {
+  position: absolute;
+  top: 24px;
+  left: 24px;
+  z-index: 1;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.6);
+  color: white;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 14px;
+  pointer-events: none;
+}
 .item-container .item-edit {
   color: white;
   position: absolute;

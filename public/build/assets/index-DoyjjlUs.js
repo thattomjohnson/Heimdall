@@ -4947,6 +4947,7 @@ var getCSRFToken = () => {
 var mergeItemWithAppDetails = (item, appDetails) => ({
 	pinned: item.pinned !== void 0 ? item.pinned : 1,
 	order: item.pinned_order !== void 0 ? item.pinned_order : 0,
+	tailscale: item.tailscale ? 1 : 0,
 	tags: Array.isArray(item.tags) && item.tags.length ? item.tags : [0],
 	appid: item.appid,
 	title: item.title,

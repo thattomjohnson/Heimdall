@@ -21,6 +21,10 @@
                             @endif
                             */ ?>
                         </div>
+                        @if($app->tailscale)
+                        {{-- heimdall-gusgato: Needs Tailscale badge --}}
+                        <span class="item-ts" title="Needs Tailscale">TS<span class="sr-only"> (needs Tailscale)</span></span>
+                        @endif
                         <a class="item-edit" href="{{ route($app->link_type.'.edit', [ $app->id ]) }}"><i class="fas fa-pencil"></i></a>
                         @if((string)$app->appdescription !== '')<div class="tooltip">{{ $app->appdescription }}</div>@endif
                     </section>
