@@ -291,8 +291,10 @@ class LiveWidgetsTest extends TestCase
     public function test_a_public_front_visitor_gets_no_feed_data_in_the_page(): void
     {
         $this->seed();
-        $user = User::factory()->create(['password' => bcrypt('secret'), 'public_front' => true]);
-        $this->withSession(['current_user' => $user]);
+        // Same setup as SearchItemsTest: user 1 with a password and a public front page.
+        $user = User::find(1);
+        $user->forceFill(['password' => bcrypt('secret'), 'public_front' => 1])->save();
+        $this->withSession(['current_user' => $user->fresh()]);
         Feed::create(['key' => 'calendar', 'ok' => true, 'data' => ['days' => [['date' => '2026-12-08', 'events' => [['title' => 'Private dentist visit', 'all_day' => true, 'time' => null, 'end' => null]]]]], 'fetched_at' => now(), 'attempted_at' => now()]);
 
         $html = $this->get('/')->assertOk()->getContent();
@@ -300,6 +302,7 @@ class LiveWidgetsTest extends TestCase
         $this->assertStringContainsString('data-live-url=""', $html);
 
         $html = $this->actingAs($user)->get('/')->assertOk()->getContent();
+        $this->assertStringContainsString('data-live-url="http', $html);
         $this->assertStringContainsString('Private dentist visit', $html);
     }
 
