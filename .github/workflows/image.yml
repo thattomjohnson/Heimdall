@@ -157,6 +157,9 @@ jobs:
           docker exec smoke s6-setuidgid abc php -r 'require "/app/www/vendor/autoload.php"; exit(class_exists("Sabre\\VObject\\Reader") ? 0 : 1);' || { echo "::error::sabre/vobject missing from the image"; exit 1; }
           curl -fs http://127.0.0.1:18080/ | grep -q 'class="glass-body' || { echo "::error::dashboard is not the Glass one"; exit 1; }
           curl -fs http://127.0.0.1:18080/classic | grep -q 'id="sortable"' || { echo "::error::/classic did not render"; exit 1; }
+          curl -fs http://127.0.0.1:18080/manifest.webmanifest | jq -e '.start_url == "./"' >/dev/null || { echo "::error::manifest.webmanifest missing or invalid"; exit 1; }
+          curl -fs http://127.0.0.1:18080/sw.js | grep -q 'offline.html' || { echo "::error::sw.js not served"; exit 1; }
+          curl -fs http://127.0.0.1:18080/offline.html | grep -q "Can't reach Heimdall" || { echo "::error::offline.html not served"; exit 1; }
           echo "smoke ok"
       - name: Logs on failure
         if: failure()
