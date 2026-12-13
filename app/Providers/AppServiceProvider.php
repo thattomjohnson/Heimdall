@@ -24,6 +24,39 @@ use Spatie\Html\Html;
 class AppServiceProvider extends ServiceProvider
 {
     /**
+     * Make sure public/storage points at storage/app/public. Returns true when this call made the link.
+     *
+     * On a fresh container the migrate step, the queue worker and the first web request all boot the
+     * app at once, so two of them can see no link and both try to make it. The loser's symlink() used
+     * to throw "File exists", which stopped the migrate step and left the database unmigrated. Never
+     * throw from here: a link someone else just made is fine, and anything else is only logged.
+     */
+    public function ensureStorageLink(?string $link = null, ?string $target = null): bool
+    {
+        $link ??= public_path('storage');
+        $target ??= storage_path('app/public');
+
+        // Check the link itself; the Docker image doesn't ship storage/app/public/.gitignore.
+        if (file_exists($link)) {
+            return false;
+        }
+
+        if (@symlink($target, $link)) {
+            return true;
+        }
+
+        if (! is_link($link) || ! file_exists($link)) {
+            Log::warning('heimdall-gusgato: could not create the public/storage link', [
+                'link' => $link,
+                'target' => $target,
+                'existing_target' => is_link($link) ? readlink($link) : null,
+            ]);
+        }
+
+        return false;
+    }
+
+    /**
      * Bootstrap any application services.
      */
     public function boot(): void
@@ -38,9 +71,7 @@ class AppServiceProvider extends ServiceProvider
 
         $this->setupDatabase();
 
-        // Check the link itself; the Docker image doesn't ship storage/app/public/.gitignore.
-        if (! file_exists(public_path('storage'))) {
-            Artisan::call('storage:link');
+        if ($this->ensureStorageLink()) {
             \Session::put('current_user', null);
         }
 

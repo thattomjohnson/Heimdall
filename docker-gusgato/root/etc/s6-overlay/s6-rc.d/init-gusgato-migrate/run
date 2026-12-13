@@ -5,6 +5,16 @@
 # migration (e.g. the widgets table) would otherwise never run. Safe to repeat:
 # migrate does nothing when the database is current.
 
+# The queue worker and the first requests boot the app at the same moment, so a one-off
+# start-up error must not leave the database unmigrated: try three times before giving up.
+
 echo "**** heimdall-gusgato: applying database migrations ****"
 cd /app/www || exit 1
-s6-setuidgid abc php artisan migrate --force --no-interaction
+for attempt in 1 2 3; do
+    if s6-setuidgid abc php artisan migrate --force --no-interaction; then
+        exit 0
+    fi
+    echo "**** heimdall-gusgato: migrate attempt ${attempt} failed ****"
+    [ "${attempt}" -lt 3 ] && sleep 5
+done
+exit 1
