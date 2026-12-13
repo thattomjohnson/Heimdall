@@ -540,6 +540,26 @@ a {
   line-height: 14px;
 }
 
+// 0.9.0: status dot, top left. Grey until the server has checked the app.
+.tile-status {
+  position: absolute;
+  top: 9px;
+  left: 9px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+  box-shadow: 0 0 0 2px rgba(11, 15, 20, 0.55);
+
+  &.is-up {
+    background: #4ade80;
+  }
+
+  &.is-down {
+    background: #f87171;
+  }
+}
+
 .tile-name {
   max-width: 100%;
   font-weight: 600;

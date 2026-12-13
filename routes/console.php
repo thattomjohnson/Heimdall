@@ -22,3 +22,6 @@ use Illuminate\Support\Facades\Schedule;
 // running every minute only fetches what is due. The s6 svc-scheduler runs
 // `artisan schedule:work` in the container.
 Schedule::command('gusgato:feeds')->everyMinute()->withoutOverlapping(5);
+
+// heimdall-gusgato: tile status dots. Up = any 2xx/3xx within 5 s.
+Schedule::command('gusgato:status')->everyMinute()->withoutOverlapping(3);

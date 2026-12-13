@@ -21,6 +21,11 @@
                             @endif
                             */ ?>
                         </div>
+                        @if(\App\User::currentUser()?->isOpenToVisitor())
+                        {{-- heimdall-gusgato 0.9.0: status dot --}}
+                        @php($st = $app->statusView())
+                        <span class="item-status is-{{ $st['state'] }}" data-status-id="{{ $app->id }}" title="{{ $st['label'] }}"><span class="sr-only">{{ $st['label'] }}</span></span>
+                        @endif
                         @if($app->tailscale)
                         {{-- heimdall-gusgato: Needs Tailscale badge --}}
                         <span class="item-ts" title="Needs Tailscale">TS<span class="sr-only"> (needs Tailscale)</span></span>

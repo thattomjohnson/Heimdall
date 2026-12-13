@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Http\Request;
@@ -101,6 +102,7 @@ class Item extends Model
     protected $fillable = [
         'title',
         'url',
+        'status_url',
         'colour',
         'icon',
         'appdescription',
@@ -220,6 +222,52 @@ class Item extends Model
         }
 
         return implode(', ', $titles);
+    }
+
+    /**
+     * heimdall-gusgato: the last status check of this tile.
+     */
+    public function status(): HasOne
+    {
+        return $this->hasOne(ItemStatus::class, 'item_id');
+    }
+
+    /**
+     * heimdall-gusgato: the address the status check calls: the check URL if set,
+     * otherwise the tile's link. Null when neither is an http(s) address.
+     */
+    public function statusTarget(): ?string
+    {
+        foreach ([$this->status_url, $this->url] as $candidate) {
+            $candidate = trim((string) $candidate);
+            if ($candidate !== '' && preg_match('#^https?://[^/\s]+#i', $candidate)) {
+                return $candidate;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * heimdall-gusgato: how the tile's status dot looks: state up, down or unknown,
+     * and a short label for the tooltip and screen readers.
+     *
+     * @return array{state: string, label: string}
+     */
+    public function statusView(): array
+    {
+        $status = $this->relationLoaded('status') ? $this->getRelation('status') : $this->status()->first();
+        if ($this->statusTarget() === null) {
+            return ['state' => 'unknown', 'label' => 'Not checked: no web address'];
+        }
+        if (! $status || ! $status->isFresh()) {
+            return ['state' => 'unknown', 'label' => 'Not checked yet'];
+        }
+        if ($status->state === 'up') {
+            return ['state' => 'up', 'label' => 'Up · '.$status->latency_ms.' ms'];
+        }
+
+        return ['state' => 'down', 'label' => 'Down · '.($status->error ?: 'no answer')];
     }
 
     public function parents(): BelongsToMany

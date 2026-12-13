@@ -284,9 +284,13 @@ class ItemController extends Controller
         $validatedData = $request->validate([
             'title' => 'required|max:255',
             'url' => 'required',
+            // heimdall-gusgato: optional address the status check calls instead of url.
+            'status_url' => 'nullable|url:http,https|max:2048',
             // SVG icons are accepted here because they are sanitized below.
             'file' => 'image:allow_svg'
         ]);
+
+        $request->merge(['status_url' => trim((string) $request->input('status_url')) ?: null]);
 
         if ($request->hasFile('file')) {
             $image = $request->file('file');

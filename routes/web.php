@@ -13,6 +13,8 @@ use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\WidgetController;
+use App\Http\Controllers\StatusController;
+use App\Http\Controllers\DiagnosticsController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -41,6 +43,7 @@ Route::get('/glass', [ItemController::class,'glass'])->name('dash.glass');
 Route::get('/classic', [ItemController::class,'classic'])->name('dash.classic');
 Route::put('/widgets', [WidgetController::class,'update'])->name('widgets.update');
 Route::get('/widgets/data', [WidgetController::class,'data'])->name('widgets.data');
+Route::get('/status', StatusController::class)->name('status.data');
 Route::post('/appearance', [AppearanceController::class,'update'])->name('appearance.update');
 Route::get('check_app_list', [ItemController::class,'checkAppList'])->name('applist');
 
@@ -104,6 +107,7 @@ Route::resource('users', UserController::class);
  */
 Route::name('settings.')->prefix('settings')->group(function () {
     Route::get('/', [SettingsController::class,'index'])->name('index');
+    Route::get('diagnostics', DiagnosticsController::class)->name('diagnostics');
     Route::get('edit/{id}', [SettingsController::class,'edit'])->name('edit');
     Route::get('clear/{id}', [SettingsController::class,'clear'])->name('clear');
     Route::patch('edit/{id}', [SettingsController::class,'update']);
