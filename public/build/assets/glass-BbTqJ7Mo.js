@@ -6128,7 +6128,8 @@ function initAppearance() {
 		dim: Number(form.dataset.dim),
 		blur: Number(form.dataset.blur),
 		fx: Number(form.dataset.focusX),
-		fy: Number(form.dataset.focusY)
+		fy: Number(form.dataset.focusY),
+		view: form.dataset.view || "glass"
 	};
 	let state;
 	let savedStyle = {};
@@ -6160,6 +6161,9 @@ function initAppearance() {
 			swatch.setAttribute("aria-pressed", String(swatch.dataset.accent.toUpperCase() === state.accent.toUpperCase()));
 		});
 		custom.value = state.accent.toLowerCase();
+		form.querySelectorAll("input[name=\"default_view\"]").forEach((radio) => {
+			radio.checked = radio.value === state.view;
+		});
 	};
 	const open = () => {
 		state = _objectSpread2(_objectSpread2({}, saved), {}, {
@@ -6187,6 +6191,10 @@ function initAppearance() {
 		(_opener$closest = opener.closest(".glass-menu")) === null || _opener$closest === void 0 || (_opener$closest = _opener$closest.querySelector("summary")) === null || _opener$closest === void 0 || _opener$closest.focus();
 	};
 	opener.addEventListener("click", open);
+	if (window.location.hash === "#appearance") {
+		window.history.replaceState(null, "", window.location.pathname + window.location.search);
+		open();
+	}
 	$("appearance-close").addEventListener("click", () => close(true));
 	$("appearance-cancel").addEventListener("click", () => close(true));
 	panel.addEventListener("keydown", (event) => {
@@ -6283,6 +6291,11 @@ function initAppearance() {
 			render();
 		});
 	});
+	form.querySelectorAll("input[name=\"default_view\"]").forEach((radio) => {
+		radio.addEventListener("change", () => {
+			if (radio.checked) state.view = radio.value;
+		});
+	});
 	custom.addEventListener("input", () => {
 		state.accent = custom.value.toUpperCase();
 		render();
@@ -6296,6 +6309,7 @@ function initAppearance() {
 			data.append("focus_x", String(state.fx));
 			data.append("focus_y", String(state.fy));
 			data.append("accent", state.accent);
+			data.append("default_view", state.view);
 			if (state.desktopBlob) data.append("desktop", state.desktopBlob, "background.jpg");
 			else if (state.removeDesktop) data.append("remove_desktop", "1");
 			if (state.phoneBlob) data.append("phone", state.phoneBlob, "background-phone.jpg");
@@ -6325,7 +6339,8 @@ function initAppearance() {
 					dim: state.dim,
 					blur: state.blur,
 					fx: state.fx,
-					fy: state.fy
+					fy: state.fy,
+					view: result.default_view || state.view
 				});
 				state = _objectSpread2({}, saved);
 				render();

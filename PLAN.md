@@ -1,6 +1,6 @@
 # heimdall-gusgato: plan
 
-> Status: **v2, approved by Tom 2026-12-04.** Shipped: phases 0, 1, 3, 4 and 7 (`0.4.x`). Phase 2 (accounts) parked by Tom. Next: `0.5.0` (DAS 1 space, needs attention), then 5, 6, 8. v1 was written 2026-12-04 from a read-only recon of upstream `linuxserver/Heimdall` @ `v2.8.5` (`1d1f324`, 2026-12-01) and `linuxserver/docker-heimdall` @ `cd84b15` (2026-11-28). Tom's answers to the open questions (2026-12-04) are in §7.
+> Status: **v2, approved by Tom 2026-12-04.** Shipped: phases 0, 1, 3, 4 and 7 (`0.4.x`). Phase 2 (accounts) parked by Tom. Next (Tom, 2026-12-13): phase 7b, four profile and tile features (`0.5.0`–`0.6.0`), then DAS 1 space and needs attention, then 5, 6, 8. v1 was written 2026-12-04 from a read-only recon of upstream `linuxserver/Heimdall` @ `v2.8.5` (`1d1f324`, 2026-12-01) and `linuxserver/docker-heimdall` @ `cd84b15` (2026-11-28). Tom's answers to the open questions (2026-12-04) are in §7.
 
 ## 1. Goal
 
@@ -104,10 +104,11 @@ ghcr.io/thattomjohnson/heimdall-gusgato:<semver>     (arm64 only: isengard is an
 | 5 | PWA | Manifest, icons, SW (shell only), iOS meta, safe areas | Installs on Tom's and Eva's iPhones |
 | 6 | Live status | Scheduler checks, `item_status`, **status dot on the tile** (up / down / not checked), optional LAN check URL | Tom checks the dots against reality |
 | 7 | **Live widgets** | `0.4.0` (Tom moved this ahead of 5 and 6 on 2026-12-08): `feeds` cache table filled by `gusgato:feeds` (scheduler, every minute; weather 10 min, internet 1 min, calendar 15 min), `GET /widgets/data`, Add widget → Weather (Open-Meteo, °F/mph, 5 days), Internet (UniFi `stat/health`: up/down, latency, last speed test, availability, outages this dashboard saw in 24 h; API key, view-only local account as fallback), Calendar (secret iCal address, next 7 days, recurring events expanded with sabre/vobject). Next `0.5.0`: DAS 1 space → needs attention | ✅ 2026-12-08 (shipped; Tom enters WEATHER_LAT/LON, UNIFI_API_KEY and CALENDAR_ICS_URL in Portainer) |
+| 7b | **Profile + tile features** (Tom, 2026-12-13; one PR each) | `0.5.0` start page: Appearance panel → Start page (Glass / Classic) saved per user (`appearances.default_view`, null = `GUSGATO_DASH`); `/` shows it, a visitor who isn't signed in gets the shown user's choice; Glass also at `/glass`, Classic at `/classic`; Classic gets an Appearance button (`/glass#appearance`). `0.5.1` profile photos: everyone sets their own in the Appearance panel (browser crops square, 512 px, JPEG, EXIF gone) into upstream's `users.avatar`. `0.5.2` "Needs Tailscale" checkbox on the tile form, badge on the tile in both views, kept by export/import; badge only, no detection. `0.6.0` widgets in Classic: a widget grid above the classic tiles (tiles keep their own reorder), one layout shared with Glass | Tom tries each on his Mac and phone |
 | 8 | Multi-host | Portainer API provider, host chip on tiles, filter by host | Tom creates the least-privilege token |
 | 9 | Per-app stats | Enhanced-app work, vendored | Optional |
 
-Each phase is a PR that bumps the version (0.2.0, 0.3.0, …), ships through CI and is followed by a git-backed redeploy. Back up appdata before any phase that adds a migration (3, 4, 6, 7).
+Each phase is a PR that bumps the version (0.2.0, 0.3.0, …), ships through CI and is followed by a git-backed redeploy. Back up appdata before any phase that adds a migration (3, 4, 6, 7, and `0.5.0` / `0.5.2` of 7b).
 
 ## 6. Homelab constraints that apply
 
@@ -138,5 +139,9 @@ Each phase is a PR that bumps the version (0.2.0, 0.3.0, …), ships through CI 
 | 13 | Phone background | **Yes**: a separate optional phone image, falling back to the desktop one |
 | 14 | Eva's first background | Her cats picture from the old Heimdall (copied by hand in Phase 2 or 4) |
 | 15 | First widgets (2026-12-08) | Internet via UniFi, weather, Google shared calendar (both users); plus DAS space and needs attention, as suggested |
+| 16 | Start page (2026-12-13) | Per user in the Appearance panel; `/` shows it; both views stay reachable; visitors get the shown user's choice |
+| 17 | Widgets in Classic (2026-12-13) | Widget grid above the classic tiles, tiles keep their reorder; one widget layout shared by both views |
+| 18 | Profile photos (2026-12-13) | Every user sets their own in the Appearance panel; square, 512 px, EXIF stripped |
+| 19 | Tailscale flag (2026-12-13) | Checkbox per tile, badge only (no off-tailnet detection, unreliable behind the Cloudflare route), kept by export/import |
 
 Still to settle in Phase 1: the next free `10.200.N.0/24` on isengard and the LAN port (checked live), and the public hostname (reuse `eva.` or a new name).

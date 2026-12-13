@@ -212,4 +212,74 @@ class AppearanceTest extends TestCase
         $response->assertSee('--dim: 0.25', false);
         $response->assertDontSee('has-phone-bg', false);
     }
+
+    public function test_saves_the_start_page_and_keeps_it_when_left_out(): void
+    {
+        $this->seed();
+        $user = $this->actAs();
+
+        $this->postJson('/appearance', $this->fields(['default_view' => 'classic']))
+            ->assertOk()
+            ->assertJson(['default_view' => 'classic']);
+        $this->assertSame('classic', Appearance::where('user_id', $user->id)->first()->default_view);
+
+        $this->postJson('/appearance', $this->fields())->assertOk()->assertJson(['default_view' => 'classic']);
+        $this->assertSame('classic', Appearance::where('user_id', $user->id)->first()->default_view);
+    }
+
+    public function test_rejects_an_unknown_start_page(): void
+    {
+        $this->seed();
+        $this->actAs();
+
+        $this->postJson('/appearance', $this->fields(['default_view' => 'retro']))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('default_view');
+    }
+
+    public function test_home_shows_the_users_start_page_and_both_stay_reachable(): void
+    {
+        $this->seed();
+        $user = $this->actAs();
+
+        $this->get('/')->assertOk()->assertSee('id="glass-grid"', false);
+
+        Appearance::create(['user_id' => $user->id, 'default_view' => 'classic']);
+
+        $this->get('/')->assertOk()->assertSee('id="sortable"', false)->assertDontSee('id="glass-grid"', false);
+        $this->get('/glass')->assertOk()->assertSee('id="glass-grid"', false);
+        $this->get('/classic')->assertOk()->assertSee('id="sortable"', false);
+    }
+
+    public function test_without_a_choice_home_follows_the_instance_default(): void
+    {
+        $this->seed();
+        $this->actAs();
+        config(['gusgato.dash' => 'classic']);
+
+        $this->get('/')->assertOk()->assertSee('id="sortable"', false);
+    }
+
+    public function test_a_public_front_visitor_gets_the_shown_users_start_page(): void
+    {
+        $this->seed();
+        $user = User::find(1);
+        $user->forceFill(['password' => bcrypt('secret'), 'public_front' => 1])->save();
+        Appearance::create(['user_id' => 1, 'default_view' => 'classic']);
+        $this->withSession(['current_user' => $user->fresh()]);
+
+        $this->get('/')->assertOk()->assertSee('id="sortable"', false);
+    }
+
+    public function test_the_panel_offers_the_start_page_and_classic_links_to_it(): void
+    {
+        $this->seed();
+        $user = $this->actAs();
+        Appearance::create(['user_id' => $user->id, 'default_view' => 'classic']);
+
+        $this->get('/glass')->assertOk()
+            ->assertSee('data-view="classic"', false)
+            ->assertSee('name="default_view" value="classic"', false);
+        $this->get('/classic')->assertOk()->assertSee('/glass#appearance', false);
+    }
 }

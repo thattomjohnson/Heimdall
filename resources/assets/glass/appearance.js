@@ -140,6 +140,7 @@ export default function initAppearance() {
     blur: Number(form.dataset.blur),
     fx: Number(form.dataset.focusX),
     fy: Number(form.dataset.focusY),
+    view: form.dataset.view || "glass",
   };
   let state;
   let savedStyle = {};
@@ -192,6 +193,10 @@ export default function initAppearance() {
         );
       });
     custom.value = state.accent.toLowerCase();
+    form.querySelectorAll('input[name="default_view"]').forEach((radio) => {
+      // eslint-disable-next-line no-param-reassign
+      radio.checked = radio.value === state.view;
+    });
   };
 
   const open = () => {
@@ -230,6 +235,15 @@ export default function initAppearance() {
   };
 
   opener.addEventListener("click", open);
+  // The classic dashboard links here as /glass#appearance.
+  if (window.location.hash === "#appearance") {
+    window.history.replaceState(
+      null,
+      "",
+      window.location.pathname + window.location.search
+    );
+    open();
+  }
   $("appearance-close").addEventListener("click", () => close(true));
   $("appearance-cancel").addEventListener("click", () => close(true));
   panel.addEventListener("keydown", (event) => {
@@ -339,6 +353,11 @@ export default function initAppearance() {
         render();
       });
     });
+  form.querySelectorAll('input[name="default_view"]').forEach((radio) => {
+    radio.addEventListener("change", () => {
+      if (radio.checked) state.view = radio.value;
+    });
+  });
   custom.addEventListener("input", () => {
     state.accent = custom.value.toUpperCase();
     render();
@@ -352,6 +371,7 @@ export default function initAppearance() {
     data.append("focus_x", String(state.fx));
     data.append("focus_y", String(state.fy));
     data.append("accent", state.accent);
+    data.append("default_view", state.view);
     if (state.desktopBlob)
       data.append("desktop", state.desktopBlob, "background.jpg");
     else if (state.removeDesktop) data.append("remove_desktop", "1");
@@ -386,6 +406,7 @@ export default function initAppearance() {
         blur: state.blur,
         fx: state.fx,
         fy: state.fy,
+        view: result.default_view || state.view,
       });
       state = { ...saved };
       render();

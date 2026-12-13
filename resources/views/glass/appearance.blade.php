@@ -8,7 +8,8 @@
     <form id="appearance-form" data-url="{{ route('appearance.update') }}" novalidate
           data-desktop="{{ $desktop_url }}" data-phone="{{ $phone_url }}"
           data-accent="{{ $current_accent }}" data-dim="{{ $appearance->dim }}" data-blur="{{ $appearance->blur }}"
-          data-focus-x="{{ $appearance->focus_x }}" data-focus-y="{{ $appearance->focus_y }}">
+          data-focus-x="{{ $appearance->focus_x }}" data-focus-y="{{ $appearance->focus_y }}"
+          data-view="{{ $appearance->defaultView() }}">
         <div class="appearance-head">
             <h2 id="appearance-title">Appearance</h2>
             <button type="button" class="appearance-close" id="appearance-close" aria-label="Close without saving">
@@ -16,6 +17,21 @@
             </button>
         </div>
         <p class="appearance-note">Only you see these. Changes preview behind this panel until you save.</p>
+
+        <fieldset class="appearance-group">
+            <legend>Start page</legend>
+            <div class="appearance-views">
+                <label class="appearance-view">
+                    <input type="radio" name="default_view" value="glass">
+                    <span>Glass</span>
+                </label>
+                <label class="appearance-view">
+                    <input type="radio" name="default_view" value="classic">
+                    <span>Classic</span>
+                </label>
+            </div>
+            <p class="appearance-help">The dashboard you get at the home address. Both stay one click away in the menu.</p>
+        </fieldset>
 
         <fieldset class="appearance-group">
             <legend>Background</legend>

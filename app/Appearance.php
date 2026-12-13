@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Schema;
  * @property int $dim
  * @property int $blur
  * @property string|null $accent
+ * @property string|null $default_view
  */
 class Appearance extends Model
 {
@@ -22,7 +23,10 @@ class Appearance extends Model
 
     public const PRESETS = ['#7DD3FC', '#86EFAC', '#C4B5FD', '#FCD34D', '#F9A8D4', '#FDBA74'];
 
-    protected $fillable = ['user_id', 'phone_image', 'focus_x', 'focus_y', 'dim', 'blur', 'accent'];
+    /** Dashboards a user can pick as their start page. */
+    public const VIEWS = ['glass', 'classic'];
+
+    protected $fillable = ['user_id', 'phone_image', 'focus_x', 'focus_y', 'dim', 'blur', 'accent', 'default_view'];
 
     protected $attributes = [
         'focus_x' => 50,
@@ -52,6 +56,18 @@ class Appearance extends Model
         }
 
         return new self(['user_id' => $user?->getId()]);
+    }
+
+    /**
+     * The dashboard "/" shows this user: their choice, else the instance default.
+     */
+    public function defaultView(): string
+    {
+        if (in_array($this->default_view, self::VIEWS, true)) {
+            return $this->default_view;
+        }
+
+        return config('gusgato.dash') === 'classic' ? 'classic' : 'glass';
     }
 
     public function accentColour(): string

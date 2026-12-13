@@ -36,7 +36,9 @@ class ItemController extends Controller
      */
     public function dash(Request $request): View
     {
-        if (config('gusgato.dash') === 'glass') {
+        // Each user's start page (Appearance panel); for a visitor who isn't
+        // signed in, the choice of whoever's dashboard is being shown.
+        if (\App\Appearance::forUser(\App\User::currentUser())->defaultView() === 'glass') {
             return $this->glass($request);
         }
 
@@ -44,7 +46,7 @@ class ItemController extends Controller
     }
 
     /**
-     * heimdall-gusgato: the Glass dashboard (widgets on a snap grid).
+     * heimdall-gusgato: the Glass dashboard (widgets on a snap grid), also at /glass.
      */
     public function glass(Request $request): View
     {
@@ -67,7 +69,7 @@ class ItemController extends Controller
     }
 
     /**
-     * The upstream dashboard, kept at /classic (and at / when GUSGATO_DASH=classic).
+     * The upstream dashboard, kept at /classic (and at / for users who pick it).
      */
     public function classic(Request $request): View
     {
