@@ -13,7 +13,7 @@ class ItemDeleteTest extends TestCase
     public function test_deletes_an_item(): void
     {
         $this->seed();
-        $item = Item::factory()
+        $item = Item::factory()->library()
             ->create([
                 'title' => 'Item A',
             ]);
@@ -26,7 +26,7 @@ class ItemDeleteTest extends TestCase
     public function test_redirects_to_item_list_page_when_deleting_an_item(): void
     {
         $this->seed();
-        $item = Item::factory()
+        $item = Item::factory()->library()
             ->create([
                 'title' => 'Item A',
             ]);

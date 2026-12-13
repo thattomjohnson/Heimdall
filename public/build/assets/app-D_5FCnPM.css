@@ -1618,6 +1618,34 @@ select:-webkit-autofill:focus {
   color: #374151;
 }
 
+.library .library-help {
+  padding: 0 20px;
+}
+.library .library-scroll {
+  overflow-x: auto;
+}
+.library .library-grid th, .library .library-grid td {
+  white-space: nowrap;
+}
+.library .library-grid .library-heading th {
+  background: rgba(0, 0, 0, 0.05);
+  font-weight: 700;
+}
+.library .library-grid input[type=checkbox] {
+  width: 18px;
+  height: 18px;
+}
+.library .library-grid input[type=checkbox]:disabled {
+  opacity: 0.6;
+}
+.library .library-admin {
+  color: #b45309;
+}
+.library .library-save {
+  padding: 15px 20px;
+  justify-content: flex-end;
+}
+
 .title-marquee {
   width: 125px;
   overflow: hidden;

@@ -8,6 +8,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\ItemRestController;
+use App\Http\Controllers\LibraryController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\TagController;
@@ -54,12 +55,13 @@ Route::get('single/{appid}', function ($appid) {
 /**
  * Tag Routes
  */
-Route::resource('tags', TagController::class);
+// heimdall-gusgato 0.10.0: adding and changing tags is for admins and works on the library.
+Route::resource('tags', TagController::class)->except(['show'])->middleware('manage-apps');
 
 Route::name('tags.')->prefix('tag')->group(function () {
     Route::get('/{slug}', [TagController::class, 'show'])->name('show');
-    Route::get('/add/{tag}/{item}', [TagController::class, 'add'])->name('add');
-    Route::get('/restore/{id}', [TagController::class, 'restore'])->name('restore');
+    Route::get('/add/{tag}/{item}', [TagController::class, 'add'])->name('add')->middleware('manage-apps');
+    Route::get('/restore/{id}', [TagController::class, 'restore'])->name('restore')->middleware('manage-apps');
 });
 
 
@@ -70,18 +72,20 @@ Route::middleware(['throttle:10,1'])->group(function () {
     Route::get('/items/websitelookup/{url}', [ItemController::class, 'websitelookup'])->name('lookup');
 });
 
-Route::resource('items', ItemController::class);
+// heimdall-gusgato 0.10.0: adding and changing apps is for admins and works on the library.
+// Pinning and ordering stay with each user and act on their own copies.
+Route::resource('items', ItemController::class)->except(['show'])->middleware('manage-apps');
 
 Route::name('items.')->prefix('items')->group(function () {
     Route::get('/pin/{id}', [ItemController::class, 'pin'])->name('pin');
-    Route::get('/restore/{id}', [ItemController::class, 'restore'])->name('restore');
+    Route::get('/restore/{id}', [ItemController::class, 'restore'])->name('restore')->middleware('manage-apps');
     Route::get('/unpin/{id}', [ItemController::class, 'unpin'])->name('unpin');
     Route::get('/pintoggle/{id}/{ajax?}/{tag?}', [ItemController::class, 'pinToggle'])->name('pintoggle');
 });
 
 Route::post('order', [ItemController::class,'setOrder'])->name('items.order');
-Route::post('appload', [ItemController::class,'appload'])->name('appload');
-Route::post('test_config', [ItemController::class,'testConfig'])->name('test_config');
+Route::post('appload', [ItemController::class,'appload'])->name('appload')->middleware('manage-apps');
+Route::post('test_config', [ItemController::class,'testConfig'])->name('test_config')->middleware('manage-apps');
 Route::get('get_stats/{id}', [ItemController::class,'getStats'])->name('get_stats');
 
 Route::get('/search', [SearchController::class,'index'])->name('search');
@@ -108,6 +112,9 @@ Route::resource('users', UserController::class);
 Route::name('settings.')->prefix('settings')->group(function () {
     Route::get('/', [SettingsController::class,'index'])->name('index');
     Route::get('diagnostics', DiagnosticsController::class)->name('diagnostics');
+    // heimdall-gusgato 0.10.0: who gets which app.
+    Route::get('applications', [LibraryController::class, 'index'])->name('applications')->middleware('manage-apps');
+    Route::post('applications', [LibraryController::class, 'update'])->middleware('manage-apps');
     Route::get('edit/{id}', [SettingsController::class,'edit'])->name('edit');
     Route::get('clear/{id}', [SettingsController::class,'clear'])->name('clear');
     Route::patch('edit/{id}', [SettingsController::class,'update']);
@@ -117,7 +124,9 @@ Auth::routes(['register' => false]);
 
 Route::get('/home', [HomeController::class,'index'])->name('home');
 
-Route::resource('api/item', ItemRestController::class);
-Route::get('import', ImportController::class)->name('items.import');
+Route::get('api/item', [ItemRestController::class, 'index'])->name('item.index');
+// Importing adds apps, so it is for admins (into the library, given to the importer).
+Route::post('api/item', [ItemRestController::class, 'store'])->name('item.store')->middleware('manage-apps');
+Route::get('import', ImportController::class)->name('items.import')->middleware('manage-apps');
 
 Route::get('/health', HealthController::class)->name('health');

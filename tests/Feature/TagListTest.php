@@ -12,7 +12,7 @@ class TagListTest extends TestCase
 
     private function addTagWithTitleToDB($title)
     {
-        Item::factory()
+        Item::factory()->library()
             ->create([
                 'title' => $title,
                 'type' => 1,

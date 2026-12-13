@@ -48,8 +48,10 @@ class StatusChecker
      */
     public function run(): array
     {
+        // Library entries (0.10.0) are never shown; only users' tiles are checked.
         $items = Item::withoutGlobalScope('user_id')
             ->where('type', 0)
+            ->where('user_id', '!=', Item::LIBRARY_USER)
             ->whereNull('deleted_at')
             ->get(['id', 'url', 'status_url']);
 

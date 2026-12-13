@@ -37,6 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'allowed' => \App\Http\Middleware\CheckAllowed::class,
+            'manage-apps' => \App\Http\Middleware\ManageApps::class,
             'bindings' => \Illuminate\Routing\Middleware\SubstituteBindings::class,
             'guest' => \App\Http\Middleware\RedirectIfAuthenticated::class,
         ]);

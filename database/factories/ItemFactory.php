@@ -17,4 +17,10 @@ class ItemFactory extends Factory
             'url' => $this->faker->unique()->url(),
         ];
     }
+
+    /** heimdall-gusgato 0.10.0: an entry in the admin's app library. */
+    public function library(): static
+    {
+        return $this->state(['user_id' => Item::LIBRARY_USER]);
+    }
 }

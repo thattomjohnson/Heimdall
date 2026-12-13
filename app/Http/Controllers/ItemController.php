@@ -7,6 +7,7 @@ use App\Exceptions\BlockedUrlException;
 use App\Helpers\SafeUrlFetcher;
 use App\Item;
 use App\Jobs\ProcessApps;
+use App\Library\Library;
 use App\User;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Contracts\View\View;
@@ -233,8 +234,9 @@ class ItemController extends Controller
      */
     public function edit(int $id): View
     {
-        // Get the item
-        $item = Item::find($id);
+        // Get the item (heimdall-gusgato 0.10.0: a dashboard tile's id opens its library entry)
+        $item = Item::findEntry($id);
+        abort_if($item === null, 404);
         if ($item->appid === null && $item->class !== null) { // old apps won't have an app id so set it
             $app = Application::where('class', $item->class)->first();
             if ($app) {
@@ -377,10 +379,10 @@ class ItemController extends Controller
         ]);
 
         // Only assign ownership when creating; updates must keep the existing owner.
+        // heimdall-gusgato 0.10.0: on admin pages new apps go into the library.
         if ($id === null) {
-            $current_user = User::currentUser();
             $request->merge([
-                'user_id' => $current_user->getId(),
+                'user_id' => Item::ownerForNew(),
             ]);
         }
 
@@ -403,6 +405,15 @@ class ItemController extends Controller
         }
 
         $item->parents()->sync($request->tags);
+
+        if ($item->isLibraryEntry()) {
+            // heimdall-gusgato 0.10.0: a new app also goes on the adding admin's own dashboard.
+            if ($id === null) {
+                Library::assign($item, [(int) User::currentUser()->getId()], false);
+            }
+            Library::propagate($item);
+        }
+
         return $item;
     }
 
@@ -413,7 +424,8 @@ class ItemController extends Controller
     {
         self::storelogic($request);
 
-        $route = route('dash', []);
+        // heimdall-gusgato 0.10.0: next step is choosing who gets it.
+        $route = route('settings.applications', []);
 
         return redirect($route)
             ->with('success', __('app.alert.success.item_created'));
@@ -432,8 +444,11 @@ class ItemController extends Controller
      */
     public function update(Request $request, int $id): RedirectResponse
     {
-        self::storelogic($request, $id);
-        $route = route('dash', []);
+        $entry = Item::findEntry($id);
+        abort_if($entry === null, 404);
+
+        self::storelogic($request, $entry->id);
+        $route = route('settings.applications', []);
 
         return redirect($route)
             ->with('success', __('app.alert.success.item_updated'));
@@ -446,12 +461,16 @@ class ItemController extends Controller
     {
         //
         $force = (bool)$request->input('force');
+        $entry = Item::findEntry($id);
+        abort_if($entry === null, 404);
+
+        // heimdall-gusgato 0.10.0: users' copies go (or come back) with the library entry.
         if ($force) {
-            Item::withTrashed()
-                ->where('id', $id)
-                ->forceDelete();
+            Library::remove($entry);
+            $entry->forceDelete();
         } else {
-            Item::find($id)->delete();
+            Library::trash($entry);
+            $entry->delete();
         }
 
         $route = route('items.index', []);
@@ -465,10 +484,10 @@ class ItemController extends Controller
      */
     public function restore(int $id): RedirectResponse
     {
-        //
-        Item::withTrashed()
-            ->where('id', $id)
-            ->restore();
+        $entry = Item::withTrashed()->find($id);
+        abort_if($entry === null, 404);
+        $entry->restore();
+        Library::restore($entry);
 
         $route = route('items.index', []);
 

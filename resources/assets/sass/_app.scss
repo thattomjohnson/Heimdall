@@ -1441,3 +1441,18 @@ select:-webkit-autofill:focus {
 	.diag-bad { background: #fee2e2; color: #991b1b; }
 	.diag-off { background: #e5e7eb; color: #374151; }
 }
+
+// heimdall-gusgato 0.10.0: Settings > Applications
+.library {
+	.library-help { padding: 0 20px; }
+	.library-scroll { overflow-x: auto; }
+	.library-grid {
+		th, td { white-space: nowrap; }
+		.library-heading th { background: rgba(0, 0, 0, .05); font-weight: 700; }
+		input[type=checkbox] { width: 18px; height: 18px; }
+		input[type=checkbox]:disabled { opacity: .6; }
+	}
+	.library-admin { color: #b45309; }
+	.library-save { padding: 15px 20px; justify-content: flex-end; }
+}
+

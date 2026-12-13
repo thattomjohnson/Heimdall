@@ -30,7 +30,7 @@ class DiagnosticsController extends Controller
 
     public function __invoke(): View|RedirectResponse
     {
-        if (User::currentUser()?->getId() !== 1) {
+        if (! User::currentIsAdmin()) {
             return redirect()->route('dash');
         }
 
@@ -53,10 +53,13 @@ class DiagnosticsController extends Controller
 
         $statuses = Schema::hasTable('item_statuses') ? ItemStatus::all() : collect();
         $tiles = Item::withoutGlobalScope('user_id')->where('type', 0)->whereNull('deleted_at')
+            ->where('user_id', '!=', Item::LIBRARY_USER)
             ->get(['id', 'title', 'url', 'status_url']);
         $down = $statuses->where('state', 'down')
             ->map(fn (ItemStatus $s) => ['title' => $tiles->firstWhere('id', $s->item_id)?->title, 'status' => $s])
             ->filter(fn ($row) => $row['title'] !== null)
+            // Each user has their own copy of a shared app: list it once.
+            ->unique('title')
             ->values();
 
         return view('settings.diagnostics', [

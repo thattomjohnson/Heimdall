@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Item;
+use App\Library\Library;
 use App\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -88,6 +89,19 @@ class ItemRestController extends Controller
 
         $item = ItemController::storelogic($request);
 
+        // heimdall-gusgato 0.10.0: an import lands in the library and on the importer's dashboard.
+        if ($item && $item->isLibraryEntry()) {
+            foreach ($item->parents()->where('items.id', '!=', 0)->get() as $tag) {
+                $this->giveToImporter($tag);
+            }
+            $this->giveToImporter($item);
+
+            // The importer's tile keeps the exported pinned state and position.
+            Item::withoutGlobalScope('user_id')->where('library_id', $item->id)
+                ->where('user_id', User::currentUser()->getId())
+                ->update(['pinned' => $item->pinned, 'order' => $item->order ?? 0]);
+        }
+
         if ($item) {
             return (object) ['status' => 'OK'];
         }
@@ -139,7 +153,7 @@ class ItemRestController extends Controller
                 'title' => $title,
                 'type' => '1',
                 'url' => str_slug($title, '-', 'en_US'),
-                'user_id' => User::currentUser()->getId(),
+                'user_id' => Item::ownerForNew(),
             ]);
 
             $ids[] = (int) $created->id;
@@ -151,34 +165,14 @@ class ItemRestController extends Controller
     }
 
     /**
-     * Display the specified resource.
+     * Add the importing admin to whoever already has this library entry.
      */
-    public function show(Item $item): Response
+    private function giveToImporter(Item $entry): void
     {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Item $item): Response
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, Item $item): Response
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Item $item): Response
-    {
-        //
+        $me = (int) User::currentUser()->getId();
+        $users = Library::assignments()[$entry->id] ?? [];
+        if (! in_array($me, $users, true)) {
+            Library::assign($entry, array_merge($users, [$me]), (bool) $entry->for_everyone);
+        }
     }
 }
