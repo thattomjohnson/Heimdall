@@ -168,6 +168,15 @@ a {
   background: transparent;
 }
 
+.glass-btn[hidden] {
+  display: none;
+}
+
+.glass-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .glass-btn-accent {
   height: 40px;
   border: 0;

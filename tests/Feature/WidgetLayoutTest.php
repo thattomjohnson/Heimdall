@@ -37,6 +37,20 @@ class WidgetLayoutTest extends TestCase
         return $this->putJson('/widgets', ['widgets' => $widgets]);
     }
 
+    public function test_the_edit_bar_offers_undo_and_cancel_on_glass_and_classic(): void
+    {
+        $this->seed();
+        $this->actAs();
+
+        foreach (['/glass', '/classic'] as $page) {
+            $html = $this->get($page)->assertOk()->getContent();
+            // Undo starts disabled; glass.js enables it after the first change.
+            $this->assertMatchesRegularExpression('/<button[^>]*id="glass-undo"[^>]*disabled>Undo<\/button>/', $html, $page);
+            $this->assertStringContainsString('id="glass-cancel"', $html, $page);
+            $this->assertLessThan(strpos($html, 'id="glass-cancel"'), strpos($html, 'id="glass-undo"'), $page);
+        }
+    }
+
     public function test_saves_the_layout_for_the_current_user(): void
     {
         $this->seed();

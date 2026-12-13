@@ -161,9 +161,88 @@ if (page && gridEl) {
     if (!on) status.textContent = "";
   };
 
-  grid.on("change added removed", () => {
-    dirty = true;
-  });
+  // Undo (0.8.1): every move, resize, add and remove since Edit was pressed, one step at a
+  // time. Nothing is kept once the layout is saved; Cancel still drops the whole session.
+  const undoBtn = document.getElementById("glass-undo");
+  let history = [];
+  let current = [];
+  let restoring = false;
+  let pending = false;
+
+  const take = () =>
+    grid.getGridItems().map((el) => {
+      const { x, y, w, h } = el.gridstackNode;
+      return { el, x, y, w, h };
+    });
+  const refreshUndo = () => {
+    if (undoBtn) undoBtn.disabled = history.length === 0;
+  };
+
+  const record = () => {
+    if (restoring || pending || !page.classList.contains("editing")) return;
+    // One user action can fire several gridstack events (added, then change): record once.
+    pending = true;
+    setTimeout(() => {
+      pending = false;
+      const next = take();
+      const same =
+        next.length === current.length &&
+        next.every((n, i) => {
+          const c = current[i];
+          return (
+            c &&
+            c.el === n.el &&
+            c.x === n.x &&
+            c.y === n.y &&
+            c.w === n.w &&
+            c.h === n.h
+          );
+        });
+      if (same) return;
+      history.push(current);
+      current = next;
+      dirty = true;
+      refreshUndo();
+    }, 0);
+  };
+
+  const restore = (snap) => {
+    restoring = true;
+    grid.batchUpdate();
+    const keep = new Set(snap.map((s) => s.el));
+    grid.getGridItems().forEach((el) => {
+      if (!keep.has(el)) grid.removeWidget(el, true, false);
+    });
+    const onGrid = new Set(grid.getGridItems());
+    snap.forEach(({ el, x, y, w, h }) => {
+      if (onGrid.has(el)) {
+        grid.update(el, { x, y, w, h });
+      } else {
+        delete el.gridstackNode;
+        el.setAttribute("gs-x", x);
+        el.setAttribute("gs-y", y);
+        el.setAttribute("gs-w", w);
+        el.setAttribute("gs-h", h);
+        gridEl.appendChild(el);
+        grid.makeWidget(el);
+      }
+    });
+    grid.batchUpdate(false);
+    current = take();
+    restoring = false;
+  };
+
+  const undo = () => {
+    if (!history.length || !page.classList.contains("editing")) return;
+    restore(history.pop());
+    dirty = history.length > 0;
+    refreshUndo();
+    status.textContent = history.length
+      ? "Undone. Undo again, or save."
+      : "Back to how it was when you pressed Edit.";
+  };
+
+  grid.on("change added removed", record);
 
   window.addEventListener("beforeunload", (event) => {
     if (dirty && page.classList.contains("editing")) event.preventDefault();
@@ -173,7 +252,30 @@ if (page && gridEl) {
     editBtn.addEventListener("click", () => {
       dirty = false;
       setEditing(true);
+      history = [];
+      current = take();
+      refreshUndo();
       editbar.querySelector("#glass-save").focus();
+    });
+
+    if (undoBtn) undoBtn.addEventListener("click", undo);
+
+    document.addEventListener("keydown", (event) => {
+      if (!page.classList.contains("editing")) return;
+      if (
+        event.key.toLowerCase() !== "z" ||
+        event.shiftKey ||
+        !(event.metaKey || event.ctrlKey)
+      )
+        return;
+      const { target } = event;
+      if (
+        target.closest &&
+        target.closest("input, textarea, select, [contenteditable]")
+      )
+        return;
+      event.preventDefault();
+      undo();
     });
 
     document.getElementById("glass-cancel").addEventListener("click", () => {
@@ -203,7 +305,7 @@ if (page && gridEl) {
       if (!remove || !page.classList.contains("editing")) return;
       grid.removeWidget(remove.closest(".grid-stack-item"));
       status.textContent =
-        "Removed. Save to keep the change, or Cancel to undo.";
+        "Removed. Undo brings it back; Save keeps the change.";
     });
 
     document
@@ -249,6 +351,8 @@ if (page && gridEl) {
             );
           }
           dirty = false;
+          history = [];
+          refreshUndo();
           setEditing(false);
           editBtn.focus();
         } catch (error) {

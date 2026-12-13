@@ -171,6 +171,13 @@
   border: 1px solid rgba(255, 255, 255, 0.3);
   background: transparent;
 }
+.classic-widgets .glass-btn[hidden] {
+  display: none;
+}
+.classic-widgets .glass-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
 .classic-widgets .glass-btn-accent {
   height: 40px;
   border: 0;
