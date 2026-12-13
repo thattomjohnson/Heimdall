@@ -17,6 +17,15 @@
                     <span class="slider round"></span>
                 </label>
             </div>
+            {{-- heimdall-gusgato: a badge on the tile; nothing checks the visitor's connection. --}}
+            <div class="toggleinput">
+                <label class="name">Needs Tailscale</label>
+                {{ html()->hidden('tailscale', '0') }}
+                <label class="switch">
+                    <input type="checkbox" name="tailscale" value="1"{{ ! empty($item->tailscale) ? ' checked' : '' }} />
+                    <span class="slider round"></span>
+                </label>
+            </div>
                 <button type="submit"class="button"><i class="fa fa-save"></i><span>{{ __('app.buttons.save') }}</span></button>
                 <a href="{{ route('items.index', []) }}" class="button"><i class="fa fa-ban"></i><span>{{ __('app.buttons.cancel') }}</span></a>
             </div>

@@ -31,6 +31,9 @@
                     @endif
                 </span>
                 <span class="tile-name">{{ $app->title }}</span>
+                @if($app->tailscale)
+                <span class="tile-ts" title="Needs Tailscale">TS<span class="sr-only"> (needs Tailscale)</span></span>
+                @endif
             </a>
         </li>
         @endforeach

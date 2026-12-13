@@ -30,6 +30,7 @@ class ItemRestController extends Controller
             'appid',
             'appdescription',
             'pinned',
+            'tailscale',
             'order',
         ];
 
@@ -49,6 +50,7 @@ class ItemRestController extends Controller
                     'appdescription' => $item->appdescription,
                     'pinned' => $item->pinned,
                     'pinned_order' => $item->order,
+                    'tailscale' => (int) $item->tailscale,
                     'tags' => $item->parents
                         ->where('id', '!=', 0)
                         ->pluck('title')
