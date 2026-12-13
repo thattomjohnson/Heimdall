@@ -38,10 +38,12 @@ class Widget extends Model
         'calendar' => ['w' => 4, 'h' => 6, 'minW' => 3, 'minH' => 3],
         // 0.11.0: DAS 1 free space (Beszel).
         'das' => ['w' => 4, 'h' => 4, 'minW' => 3, 'minH' => 3],
+        // 0.11.1: Needs attention (Uptime Kuma + Portainer).
+        'attention' => ['w' => 4, 'h' => 5, 'minW' => 3, 'minH' => 3],
     ];
 
     /** Widget types whose content comes from a live source (see App\Feeds\Feeds). */
-    public const LIVE = ['weather', 'internet', 'calendar', 'das'];
+    public const LIVE = ['weather', 'internet', 'calendar', 'das', 'attention'];
 
     protected $fillable = ['user_id', 'type', 'x', 'y', 'w', 'h', 'config'];
 
