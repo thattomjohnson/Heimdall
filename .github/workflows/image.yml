@@ -11,6 +11,9 @@
 #      sniffer) on the same commit; "publish" needs it.
 #   3. "smoke" builds the image (amd64, on the runner), starts it with an empty /config and
 #      checks /health, the dashboard, and that the queue and scheduler services are running.
+#   3b. "upgrade" builds the image for arm64 on an arm64 runner, starts the previous published
+#      image, adds a password, a tile, an appearance and a widget, then starts the new image
+#      on the same /config and checks they survived and every migration ran.
 #   4. On merge to `gusgato`, "publish" builds ghcr.io/thattomjohnson/heimdall-gusgato:<version>
 #      for linux/arm64 (isengard is an M4 Mac) and pushes it, unless that tag already exists
 #      (tags are never rebuilt in place; old tags stay in GHCR for rollback). "publish" checks
@@ -159,10 +162,69 @@ jobs:
         if: failure()
         run: docker logs smoke || true
 
+  upgrade:
+    name: ARM64 upgrade from the previous image
+    runs-on: ubuntu-24.04-arm # isengard is arm64; native runner, no emulation
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: prev
+        name: Find the previous published image
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The tag in compose.yaml before this change; if that was never published,
+          # whatever deploy runs now.
+          case "${{ github.event_name }}" in
+            pull_request) base=${{ github.event.pull_request.base.sha }} ;;
+            push) base=${{ github.event.before }} ;;
+            *) base= ;;
+          esac
+          tag_at() { git show "$1:compose.yaml" 2>/dev/null \
+            | grep -E '^\s+image:\s+ghcr\.io/thattomjohnson/heimdall-gusgato:' \
+            | sed -E 's/.*heimdall-gusgato:([^ #]+).*/\1/'; }
+          tag=
+          if [ -n "$base" ]; then
+            tag=$(tag_at "$base" || true)
+            [ -n "$tag" ] && [ "$(.github/scripts/ghcr-tag-exists.sh "$IMAGE:$tag")" = true ] || tag=
+          fi
+          if [ -z "$tag" ]; then
+            git fetch -q origin deploy
+            tag=$(tag_at FETCH_HEAD)
+          fi
+          echo "previous image: $IMAGE:$tag"
+          echo "image=$IMAGE:$tag" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/arm64
+          load: true
+          tags: heimdall-gusgato:upgrade
+          build-args: |
+            VERSION=upgrade
+            REVISION=${{ github.sha }}
+          cache-from: type=gha,scope=heimdall-gusgato-arm64
+      - name: Upgrade with data in /config
+        shell: bash
+        run: |
+          docker pull "${{ steps.prev.outputs.image }}"
+          .github/scripts/upgrade-test.sh "${{ steps.prev.outputs.image }}" heimdall-gusgato:upgrade "$RUNNER_TEMP/config"
+
   publish:
     name: Publish image, then release to deploy branch
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/gusgato'
-    needs: [check, tests, smoke]
+    needs: [check, tests, smoke, upgrade]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
