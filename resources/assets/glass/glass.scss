@@ -185,6 +185,10 @@ a {
   background: transparent;
 }
 
+.glass-btn[hidden] {
+  display: none; // the button's display: inline-flex would otherwise beat [hidden]
+}
+
 .glass-btn:disabled {
   opacity: 0.4;
   cursor: default;
