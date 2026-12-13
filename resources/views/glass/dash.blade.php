@@ -104,6 +104,7 @@
                 <button type="button" data-add="tpl-weather">Weather</button>
                 <button type="button" data-add="tpl-internet">Internet</button>
                 <button type="button" data-add="tpl-calendar">Calendar</button>
+                <button type="button" data-add="tpl-das">DAS 1 space</button>
                 <button type="button" data-add="tpl-apps-all">Apps: all</button>
                 @foreach($tags as $tag)
                 <button type="button" data-add="tpl-apps-{{ $tag->id }}">Apps: {{ $tag->title }}</button>

@@ -5,7 +5,7 @@ name: heimdall-gusgato
 
 services:
   heimdall-gusgato:
-    image: ghcr.io/thattomjohnson/heimdall-gusgato:0.10.0
+    image: ghcr.io/thattomjohnson/heimdall-gusgato:0.11.0
     container_name: heimdall-gusgato
     restart: unless-stopped
     environment:
@@ -23,6 +23,13 @@ services:
       # The gateway has a self-signed certificate, so this stays false unless you give the container a trusted one.
       - UNIFI_VERIFY_TLS=${UNIFI_VERIFY_TLS:-false}
       - CALENDAR_ICS_URL=${CALENDAR_ICS_URL:-}
+      # DAS 1 space widget (0.11.0): the Beszel hub on minas-tirith and a read-only Beszel user
+      # that can see barad-dur. BESZEL_PASSWORD is a secret: Portainer env UI only.
+      - BESZEL_URL=${BESZEL_URL:-}
+      - BESZEL_EMAIL=${BESZEL_EMAIL:-}
+      - BESZEL_PASSWORD=${BESZEL_PASSWORD:-}
+      - BESZEL_SYSTEM=${BESZEL_SYSTEM:-barad-dur}
+      - BESZEL_FILESYSTEM=${BESZEL_FILESYSTEM:-DAS 1}
       # Password reset by email (0.7.0), sent through Resend's SMTP. Only MAIL_PASSWORD (a Resend
       # API key with sending access to gusgato.com) is a secret: Portainer env UI only. Empty = no
       # "Forgot password?" link. GUSGATO_PUBLIC_URL = the address the emailed link starts with.

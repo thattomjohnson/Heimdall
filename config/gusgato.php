@@ -53,5 +53,16 @@ return [
             'ics_url' => env('CALENDAR_ICS_URL'),
             'days' => (int) env('CALENDAR_DAYS', 7),
         ],
+
+        // 0.11.0: free space on a disk that a Beszel agent reports (DAS 1 on barad-dûr), read from
+        // the Beszel hub with a read-only Beszel user that can see that system.
+        'das' => [
+            'url' => env('BESZEL_URL'),
+            'email' => env('BESZEL_EMAIL'),
+            'password' => env('BESZEL_PASSWORD'),
+            'system' => env('BESZEL_SYSTEM', 'barad-dur'),
+            // The agent's EXTRA_FILESYSTEMS entry, named with "__": /Volumes/DAS 1__DAS 1
+            'filesystem' => env('BESZEL_FILESYSTEM', 'DAS 1'),
+        ],
     ],
 ];

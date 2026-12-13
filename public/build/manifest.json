@@ -28,7 +28,7 @@
     "src": "node_modules/@fontsource-variable/manrope/files/manrope-vietnamese-wght-normal.woff2"
   },
   "resources/assets/glass/classic.scss": {
-    "file": "assets/classic-CiEdfWBX.css",
+    "file": "assets/classic-Bj-ofni1.css",
     "name": "classic",
     "names": [
       "classic.css"
@@ -37,7 +37,7 @@
     "isEntry": true
   },
   "resources/assets/glass/glass.js": {
-    "file": "assets/glass-RuEY1aa7.js",
+    "file": "assets/glass-B7oKdNCa.js",
     "name": "glass",
     "src": "resources/assets/glass/glass.js",
     "isEntry": true,
@@ -57,7 +57,7 @@
     ]
   },
   "resources/assets/glass/glass.scss": {
-    "file": "assets/glass-B6VtYC6Q.css",
+    "file": "assets/glass-C-8UNCLQ.css",
     "name": "glass",
     "names": [
       "glass.css"

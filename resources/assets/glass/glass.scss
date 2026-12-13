@@ -1096,6 +1096,36 @@ a {
   color: var(--ink-2);
 }
 
+// DAS space (0.11.0)
+.das-free {
+  margin: 0 0 8px;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.das-bar {
+  height: 10px;
+  margin-bottom: 12px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+
+  .das-fill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: #86efac;
+  }
+
+  &.is-amber .das-fill {
+    background: #fbbf24;
+  }
+
+  &.is-red .das-fill {
+    background: #f87171;
+  }
+}
+
 // Calendar
 .cal-days,
 .cal-events {
