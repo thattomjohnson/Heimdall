@@ -4,6 +4,20 @@
     "rules": {
         "prettier/prettier": ["error"]
     },
+    "parserOptions": {
+        "ecmaVersion": "latest",
+        "sourceType": "module"
+    },
+    "overrides": [
+        {
+            "files": ["resources/assets/glass/*.js"],
+            "rules": {
+                "no-continue": "off",
+                "no-nested-ternary": "off",
+                "no-param-reassign": ["error", { "props": false }]
+            }
+        }
+    ],
     "env": {
         "browser": true
     },

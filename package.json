@@ -5,7 +5,7 @@
         "watch": "vite build --mode development --watch",
         "hot": "vite",
         "prod": "vite build",
-        "lint": "eslint 'resources/assets/js/*'"
+        "lint": "eslint 'resources/assets/js/*' 'resources/assets/glass/*.js'"
     },
     "devDependencies": {
         "autoprefixer": "^10.6.2",

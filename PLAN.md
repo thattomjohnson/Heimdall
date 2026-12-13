@@ -1,6 +1,6 @@
 # heimdall-gusgato: plan
 
-> Status: **v2, approved by Tom 2026-12-04.** Phases 0–1 done; Phase 2 (accounts) parked by Tom; redesign added (direction **B, Glass**, chosen 2026-12-04). v1 was written 2026-12-04 from a read-only recon of upstream `linuxserver/Heimdall` @ `v2.8.5` (`1d1f324`, 2026-12-01) and `linuxserver/docker-heimdall` @ `cd84b15` (2026-11-28). Nothing has been built. Tom's answers to the open questions (2026-12-04) are in §7.
+> Status: **v2, approved by Tom 2026-12-04.** Shipped: phases 0, 1, 3, 4 and 7 (`0.4.x`). Phase 2 (accounts) parked by Tom. Next: `0.5.0` (DAS 1 space, needs attention), then 5, 6, 8. v1 was written 2026-12-04 from a read-only recon of upstream `linuxserver/Heimdall` @ `v2.8.5` (`1d1f324`, 2026-12-01) and `linuxserver/docker-heimdall` @ `cd84b15` (2026-11-28). Tom's answers to the open questions (2026-12-04) are in §7.
 
 ## 1. Goal
 
@@ -55,7 +55,7 @@ One self-hosted dashboard that keeps Heimdall's tile/user/app model and adds:
 ## 3. Proposed architecture
 
 ```
-ghcr.io/thattomjohnson/heimdall-gusgato:<semver>     (multi-arch: amd64 + arm64)
+ghcr.io/thattomjohnson/heimdall-gusgato:<semver>     (arm64 only: isengard is an M4 Mac; CI smoke-tests amd64)
   FROM lscr.io/linuxserver/heimdall:<pinned upstream tag>
   - replace /app/www-tmp with this fork's tree (vendor + public/build built in CI)
   - add s6 svc-scheduler  → php artisan schedule:work
@@ -99,11 +99,11 @@ ghcr.io/thattomjohnson/heimdall-gusgato:<semver>     (multi-arch: amd64 + arm64)
 | 0 | Recon + plan | `PLAN.md` | ✅ 2026-12-04 |
 | 1 | Packaging | Overlay image `0.1.0`, CI → GHCR, git-backed Portainer stack on isengard | ✅ 2026-12-04 |
 | 2 | Accounts | admin + tom + eva, Eva's tiles and cats background moved, Access app then `apps.` route | ⏸ parked by Tom (manual steps A–C sent) |
-| 3 | **Glass shell + grid** | `0.2.0`: Glass dashboard at `/` (upstream's at `/classic`), gridstack edit mode, `widgets` table + `PUT /widgets`, Apps widget (tabs, or one tag), clock widget, per-user layout, migrations on every start | Tom tries it on his Mac and phone |
-| 4 | **Custom backgrounds** | `0.3.0`: Appearance panel (menu → Appearance, live preview): desktop picture (stored in upstream's `background_image`, so `/classic` matches) + optional phone picture, focus point, darken, glass blur, accent (from picture, 6 presets, custom); browser shrinks to 3840 px and re-saves as JPEG (drops EXIF, opens HEIC where the browser can); server takes JPEG/PNG/WebP ≤ 10 MB; replaced files kept on disk | Tom and Eva each set theirs |
+| 3 | **Glass shell + grid** | `0.2.0`: Glass dashboard at `/` (upstream's at `/classic`), gridstack edit mode, `widgets` table + `PUT /widgets`, Apps widget (tabs, or one tag), clock widget, per-user layout, migrations on every start | ✅ 2026-12-05 |
+| 4 | **Custom backgrounds** | `0.3.0`: Appearance panel (menu → Appearance, live preview): desktop picture (stored in upstream's `background_image`, so `/classic` matches) + optional phone picture, focus point, darken, glass blur, accent (from picture, 6 presets, custom); browser shrinks to 3840 px and re-saves as JPEG (drops EXIF, opens HEIC where the browser can); server takes JPEG/PNG/WebP ≤ 10 MB; replaced files kept on disk | ✅ 2026-12-08 (shipped; Tom and Eva each set theirs) |
 | 5 | PWA | Manifest, icons, SW (shell only), iOS meta, safe areas | Installs on Tom's and Eva's iPhones |
 | 6 | Live status | Scheduler checks, `item_status`, **status dot on the tile** (up / down / not checked), optional LAN check URL | Tom checks the dots against reality |
-| 7 | **Live widgets** | `0.4.0` (Tom moved this ahead of 5 and 6 on 2026-12-08): `feeds` cache table filled by `gusgato:feeds` (scheduler, every minute; weather 10 min, internet 1 min, calendar 15 min), `GET /widgets/data`, Add widget → Weather (Open-Meteo, °F/mph, 5 days), Internet (UniFi `stat/health`: up/down, latency, last speed test, availability, outages this dashboard saw in 24 h; API key, view-only local account as fallback), Calendar (secret iCal address, next 7 days, recurring events expanded with sabre/vobject). Next `0.5.0`: DAS 1 space → needs attention | Tom enters WEATHER_LAT/LON, UNIFI_API_KEY and CALENDAR_ICS_URL in Portainer |
+| 7 | **Live widgets** | `0.4.0` (Tom moved this ahead of 5 and 6 on 2026-12-08): `feeds` cache table filled by `gusgato:feeds` (scheduler, every minute; weather 10 min, internet 1 min, calendar 15 min), `GET /widgets/data`, Add widget → Weather (Open-Meteo, °F/mph, 5 days), Internet (UniFi `stat/health`: up/down, latency, last speed test, availability, outages this dashboard saw in 24 h; API key, view-only local account as fallback), Calendar (secret iCal address, next 7 days, recurring events expanded with sabre/vobject). Next `0.5.0`: DAS 1 space → needs attention | ✅ 2026-12-08 (shipped; Tom enters WEATHER_LAT/LON, UNIFI_API_KEY and CALENDAR_ICS_URL in Portainer) |
 | 8 | Multi-host | Portainer API provider, host chip on tiles, filter by host | Tom creates the least-privilege token |
 | 9 | Per-app stats | Enhanced-app work, vendored | Optional |
 

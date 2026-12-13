@@ -27,7 +27,7 @@ if (page && gridEl) {
         layout: "list",
       },
     },
-    gridEl,
+    gridEl
   );
 
   // Clock
@@ -44,18 +44,31 @@ if (page && gridEl) {
       const time = clock.querySelector("[data-clock-time]");
       const date = clock.querySelector("[data-clock-date]");
       const greeting = clock.querySelector("[data-clock-greeting]");
-      if (time) time.textContent = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-      if (date) date.textContent = now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
-      if (greeting) greeting.textContent = `${greetingFor(now.getHours())}, ${clock.dataset.name}`;
+      if (time)
+        time.textContent = now.toLocaleTimeString([], {
+          hour: "numeric",
+          minute: "2-digit",
+        });
+      if (date)
+        date.textContent = now.toLocaleDateString([], {
+          weekday: "long",
+          month: "long",
+          day: "numeric",
+        });
+      if (greeting)
+        greeting.textContent = `${greetingFor(now.getHours())}, ${
+          clock.dataset.name
+        }`;
     });
   };
   tickClocks();
   setInterval(tickClocks, 15000);
 
   // Web fonts change text height; refit the apps widgets once they have loaded.
-  const fitAll = () => gridEl.querySelectorAll(".w-apps, [data-type='apps']").forEach((item) => {
-    if (item.gridstackNode) grid.resizeToContent(item);
-  });
+  const fitAll = () =>
+    gridEl.querySelectorAll(".w-apps, [data-type='apps']").forEach((item) => {
+      if (item.gridstackNode) grid.resizeToContent(item);
+    });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitAll);
   window.addEventListener("load", fitAll);
 
@@ -70,7 +83,8 @@ if (page && gridEl) {
       tab.setAttribute("aria-pressed", String(tab.dataset.filter === filter));
     });
     apps.querySelectorAll(".tile-cell").forEach((cell) => {
-      cell.hidden = filter !== "all" && !cell.dataset.tags.includes(` ${filter} `);
+      cell.hidden =
+        filter !== "all" && !cell.dataset.tags.includes(` ${filter} `);
     });
   };
 
@@ -83,7 +97,9 @@ if (page && gridEl) {
 
   const search = document.getElementById("glass-q");
   const visibleTiles = () =>
-    [...gridEl.querySelectorAll(".tile-cell")].filter((cell) => !cell.hidden).map((cell) => cell.querySelector(".tile"));
+    [...gridEl.querySelectorAll(".tile-cell")]
+      .filter((cell) => !cell.hidden)
+      .map((cell) => cell.querySelector(".tile"));
 
   if (search) {
     search.addEventListener("input", () => {
@@ -110,9 +126,15 @@ if (page && gridEl) {
     });
 
     document.addEventListener("keydown", (event) => {
-      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
-      const tag = (document.activeElement && document.activeElement.tagName) || "";
-      if (["INPUT", "TEXTAREA", "SELECT"].includes(tag) || document.activeElement.isContentEditable) return;
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey)
+        return;
+      const tag =
+        (document.activeElement && document.activeElement.tagName) || "";
+      if (
+        ["INPUT", "TEXTAREA", "SELECT"].includes(tag) ||
+        document.activeElement.isContentEditable
+      )
+        return;
       event.preventDefault();
       search.focus();
     });
@@ -125,7 +147,10 @@ if (page && gridEl) {
   const status = document.getElementById("glass-status");
   let dirty = false;
 
-  const closeMenus = () => document.querySelectorAll(".glass-menu[open]").forEach((menu) => menu.removeAttribute("open"));
+  const closeMenus = () =>
+    document
+      .querySelectorAll(".glass-menu[open]")
+      .forEach((menu) => menu.removeAttribute("open"));
 
   const setEditing = (on) => {
     page.classList.toggle("editing", on);
@@ -163,7 +188,9 @@ if (page && gridEl) {
         gridEl.appendChild(el);
         grid.makeWidget(el);
         if (el.dataset.type === "apps") grid.resizeToContent(el);
-        document.dispatchEvent(new CustomEvent("glass:widget-added", { detail: el }));
+        document.dispatchEvent(
+          new CustomEvent("glass:widget-added", { detail: el })
+        );
         closeMenus();
         el.scrollIntoView({ behavior: "smooth", block: "nearest" });
         status.textContent = `Added. Drag it into place, then save.`;
@@ -174,37 +201,55 @@ if (page && gridEl) {
       const remove = event.target.closest(".widget-remove");
       if (!remove || !page.classList.contains("editing")) return;
       grid.removeWidget(remove.closest(".grid-stack-item"));
-      status.textContent = "Removed. Save to keep the change, or Cancel to undo.";
+      status.textContent =
+        "Removed. Save to keep the change, or Cancel to undo.";
     });
 
-    document.getElementById("glass-save").addEventListener("click", async () => {
-      const widgets = grid.getGridItems().map((el) => {
-        const node = el.gridstackNode;
-        const widget = { type: el.dataset.type, x: node.x, y: node.y, w: node.w, h: node.h, config: {} };
-        if (el.dataset.tag) widget.config.tag = el.dataset.tag;
-        return widget;
-      });
-
-      status.textContent = "Saving…";
-      try {
-        const token = document.querySelector('meta[name="csrf-token"]').getAttribute("content");
-        const response = await fetch(page.dataset.saveUrl, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json", Accept: "application/json", "X-CSRF-TOKEN": token },
-          credentials: "same-origin",
-          body: JSON.stringify({ widgets }),
+    document
+      .getElementById("glass-save")
+      .addEventListener("click", async () => {
+        const widgets = grid.getGridItems().map((el) => {
+          const node = el.gridstackNode;
+          const widget = {
+            type: el.dataset.type,
+            x: node.x,
+            y: node.y,
+            w: node.w,
+            h: node.h,
+            config: {},
+          };
+          if (el.dataset.tag) widget.config.tag = el.dataset.tag;
+          return widget;
         });
-        if (!response.ok) {
-          const body = await response.json().catch(() => ({}));
-          throw new Error(body.message || `The server answered ${response.status}.`);
+
+        status.textContent = "Saving…";
+        try {
+          const token = document
+            .querySelector('meta[name="csrf-token"]')
+            .getAttribute("content");
+          const response = await fetch(page.dataset.saveUrl, {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+              Accept: "application/json",
+              "X-CSRF-TOKEN": token,
+            },
+            credentials: "same-origin",
+            body: JSON.stringify({ widgets }),
+          });
+          if (!response.ok) {
+            const body = await response.json().catch(() => ({}));
+            throw new Error(
+              body.message || `The server answered ${response.status}.`
+            );
+          }
+          dirty = false;
+          setEditing(false);
+          editBtn.focus();
+        } catch (error) {
+          status.textContent = `Not saved: ${error.message}`;
         }
-        dirty = false;
-        setEditing(false);
-        editBtn.focus();
-      } catch (error) {
-        status.textContent = `Not saved: ${error.message}`;
-      }
-    });
+      });
   }
 
   document.addEventListener("click", (event) => {

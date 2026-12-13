@@ -5,9 +5,6 @@ return [
     // The classic one stays reachable at /classic either way.
     'dash' => env('GUSGATO_DASH', 'glass'),
 
-    // Accent used until per-user accents land (Phase 4).
-    'accent' => '#7DD3FC',
-
     /*
     | Live widget sources (Phase 7). Every value comes from the container's
     | environment (the Portainer stack env UI), never from the repo: this repo
