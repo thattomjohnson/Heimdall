@@ -6,6 +6,9 @@ import "gridstack/dist/gridstack.min.css";
 import { GridStack } from "gridstack";
 import initAppearance from "./appearance";
 import initLive from "./live";
+import initStatus from "./status";
+
+initStatus();
 
 const page = document.getElementById("glass");
 const gridEl = document.getElementById("glass-grid");

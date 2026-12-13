@@ -4,6 +4,8 @@
     $shown = $tag_model
         ? $apps->filter(fn ($app) => $app->parents->contains('id', $tag_model->id))
         : $apps;
+    // heimdall-gusgato 0.9.0: status dots, for the same visitors who get live widget data.
+    $show_status = \App\User::currentUser()?->isOpenToVisitor() ?? false;
     $uid = 'w'.substr(md5($tag.'-'.($widget->id ?? spl_object_id($widget))), 0, 8);
 ?>
 <div class="apps">
@@ -31,6 +33,10 @@
                     @endif
                 </span>
                 <span class="tile-name">{{ $app->title }}</span>
+                @if($show_status)
+                @php($st = $app->statusView())
+                <span class="tile-status is-{{ $st['state'] }}" data-status-id="{{ $app->id }}" title="{{ $st['label'] }}"><span class="sr-only">{{ $st['label'] }}</span></span>
+                @endif
                 @if($app->tailscale)
                 <span class="tile-ts" title="Needs Tailscale">TS<span class="sr-only"> (needs Tailscale)</span></span>
                 @endif

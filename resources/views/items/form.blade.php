@@ -82,6 +82,13 @@
                 <small class="help">Don't forget http(s)://</small>
             </div>
 
+            {{-- heimdall-gusgato: the status dot checks this instead of the URL when set. --}}
+            <div class="input">
+                <label>Status check URL ({{ __('app.optional') }})</label>
+                {{ html()->text('status_url', $item->status_url ?? null)->placeholder('http://192.168.1.10:8989')->id('status_url')->class('form-control') }}
+                <small class="help">For apps behind Cloudflare Access or Tailscale: a LAN address the server can reach. Empty = check the URL above.</small>
+            </div>
+
             <div class="input">
                 <label>{{ __('app.apps.tags') }} ({{ __('app.optional') }})</label>
                 {{ html()->multiselect('tags[]', $tags, $current_tags)->class('tags') }}

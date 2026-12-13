@@ -6416,7 +6416,7 @@ function initAppearance() {
 	}());
 }
 // resources/assets/glass/live.js
-var POLL_MS = 6e4;
+var POLL_MS$1 = 6e4;
 var SETUP = {
 	weather: "Set WEATHER_LAT and WEATHER_LON in the stack settings to show the weather.",
 	internet: "Set UNIFI_API_KEY in the stack settings to show the internet status.",
@@ -6656,13 +6656,59 @@ function initLive() {
 		return _poll.apply(this, arguments);
 	}
 	draw();
-	setInterval(poll, POLL_MS);
+	setInterval(poll, POLL_MS$1);
 	document.addEventListener("visibilitychange", () => {
 		if (document.visibilityState === "visible") poll();
 	});
 	document.addEventListener("glass:widget-added", draw);
 }
+// resources/assets/glass/status.js
+var POLL_MS = 6e4;
+var STATES = [
+	"up",
+	"down",
+	"unknown"
+];
+function initStatus() {
+	var _document$querySelect;
+	if (!document.querySelector("[data-status-id]")) return;
+	const base = ((_document$querySelect = document.querySelector("base")) === null || _document$querySelect === void 0 ? void 0 : _document$querySelect.href) || `${window.location.origin}/`;
+	const url = new URL("status", base).href;
+	const apply = (statuses) => {
+		document.querySelectorAll("[data-status-id]").forEach((dot) => {
+			const status = statuses[dot.dataset.statusId];
+			if (!status || !STATES.includes(status.state)) return;
+			STATES.forEach((s) => dot.classList.toggle(`is-${s}`, s === status.state));
+			dot.title = status.label;
+			const label = dot.querySelector(".sr-only");
+			if (label) label.textContent = status.label;
+		});
+	};
+	const poll = function() {
+		var _ref = _asyncToGenerator(function* () {
+			if (document.hidden) return;
+			try {
+				const response = yield fetch(url, {
+					headers: { Accept: "application/json" },
+					credentials: "same-origin",
+					redirect: "error"
+				});
+				if (!response.ok) return;
+				const body = yield response.json();
+				if (body && typeof body.statuses === "object") apply(body.statuses);
+			} catch (error) {}
+		});
+		return function poll() {
+			return _ref.apply(this, arguments);
+		};
+	}();
+	setInterval(poll, POLL_MS);
+	document.addEventListener("visibilitychange", () => {
+		if (!document.hidden) poll();
+	});
+}
 // resources/assets/glass/glass.js
+initStatus();
 var page = document.getElementById("glass");
 var gridEl = document.getElementById("glass-grid");
 if (page && gridEl) {

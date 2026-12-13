@@ -148,12 +148,21 @@ jobs:
           docker exec smoke cat /app/gusgato_version | grep -qx smoke
           docker exec smoke pgrep -f 'artisan queue:work' >/dev/null || { echo "::error::queue worker not running"; exit 1; }
           docker exec smoke pgrep -f 'artisan schedule:work' >/dev/null || { echo "::error::scheduler not running"; exit 1; }
+          # Capture first: piping straight into grep -q can kill the command with SIGPIPE
+          # once grep has its match, and pipefail then fails the step.
+          migrations=$(docker exec smoke s6-setuidgid abc php /app/www/artisan migrate:status --no-ansi)
+          schedule=$(docker exec smoke s6-setuidgid abc php /app/www/artisan schedule:list --no-ansi)
           test -f "$RUNNER_TEMP/config/www/app.sqlite" || { echo "::error::no sqlite in /config"; exit 1; }
-          docker exec smoke s6-setuidgid abc php /app/www/artisan migrate:status --no-ansi | grep create_widgets_table | grep -q Ran || { docker logs smoke; echo "::error::widgets migration did not run"; exit 1; }
-          docker exec smoke s6-setuidgid abc php /app/www/artisan migrate:status --no-ansi | grep create_appearances_table | grep -q Ran || { docker logs smoke; echo "::error::appearances migration did not run"; exit 1; }
-          docker exec smoke s6-setuidgid abc php /app/www/artisan migrate:status --no-ansi | grep create_feeds_table | grep -q Ran || { docker logs smoke; echo "::error::feeds migration did not run"; exit 1; }
-          docker exec smoke s6-setuidgid abc php /app/www/artisan schedule:list --no-ansi | grep -q 'gusgato:feeds' || { echo "::error::gusgato:feeds is not scheduled"; exit 1; }
-          docker exec smoke s6-setuidgid abc php /app/www/artisan gusgato:feeds --no-ansi | grep -q 'weather   not set up' || { echo "::error::gusgato:feeds did not run"; exit 1; }
+          grep <<<"$migrations" create_widgets_table | grep -q Ran || { docker logs smoke; echo "::error::widgets migration did not run"; exit 1; }
+          grep <<<"$migrations" create_appearances_table | grep -q Ran || { docker logs smoke; echo "::error::appearances migration did not run"; exit 1; }
+          grep <<<"$migrations" create_feeds_table | grep -q Ran || { docker logs smoke; echo "::error::feeds migration did not run"; exit 1; }
+          grep -q <<<"$schedule" 'gusgato:feeds' || { echo "::error::gusgato:feeds is not scheduled"; exit 1; }
+          grep <<<"$migrations" create_item_statuses_table | grep -q Ran || { docker logs smoke; echo "::error::item_statuses migration did not run"; exit 1; }
+          grep -q <<<"$schedule" 'gusgato:status' || { echo "::error::gusgato:status is not scheduled"; exit 1; }
+          status_run=$(docker exec smoke s6-setuidgid abc php /app/www/artisan gusgato:status --no-ansi)
+          grep -q '^up ' <<<"$status_run" || { echo "::error::gusgato:status did not run"; exit 1; }
+          feeds_run=$(docker exec smoke s6-setuidgid abc php /app/www/artisan gusgato:feeds --no-ansi)
+          grep -q 'weather   not set up' <<<"$feeds_run" || { echo "::error::gusgato:feeds did not run"; exit 1; }
           docker exec smoke s6-setuidgid abc php -r 'require "/app/www/vendor/autoload.php"; exit(class_exists("Sabre\\VObject\\Reader") ? 0 : 1);' || { echo "::error::sabre/vobject missing from the image"; exit 1; }
           curl -fs http://127.0.0.1:18080/ | grep -q 'class="glass-body' || { echo "::error::dashboard is not the Glass one"; exit 1; }
           curl -fs http://127.0.0.1:18080/classic | grep -q 'id="sortable"' || { echo "::error::/classic did not render"; exit 1; }
