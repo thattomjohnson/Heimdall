@@ -1,8 +1,9 @@
 <?php
 
 return [
-    // Which dashboard "/" renders: "glass" (heimdall-gusgato) or "classic" (upstream).
-    // The classic one stays reachable at /classic either way.
+    // Which dashboard "/" renders for a user who hasn't picked one in the
+    // Appearance panel: "glass" (heimdall-gusgato) or "classic" (upstream).
+    // Both stay reachable at /glass and /classic either way.
     'dash' => env('GUSGATO_DASH', 'glass'),
 
     /*

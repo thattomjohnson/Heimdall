@@ -37,6 +37,7 @@ Route::get('/userselect', [UserController::class, 'selectUser'])->name('user.sel
 Route::get('/autologin/{uuid}', [LoginController::class, 'autologin'])->name('user.autologin');
 
 Route::get('/', [ItemController::class,'dash'])->name('dash');
+Route::get('/glass', [ItemController::class,'glass'])->name('dash.glass');
 Route::get('/classic', [ItemController::class,'classic'])->name('dash.classic');
 Route::put('/widgets', [WidgetController::class,'update'])->name('widgets.update');
 Route::get('/widgets/data', [WidgetController::class,'data'])->name('widgets.data');

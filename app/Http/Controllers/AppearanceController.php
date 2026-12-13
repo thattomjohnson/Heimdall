@@ -9,6 +9,7 @@ use App\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\Rule;
 
 /**
  * heimdall-gusgato: saves the current user's Glass look (Appearance panel).
@@ -44,6 +45,7 @@ class AppearanceController extends Controller
             'phone' => self::IMAGE_RULES,
             'remove_desktop' => ['nullable', 'boolean'],
             'remove_phone' => ['nullable', 'boolean'],
+            'default_view' => ['nullable', Rule::in(Appearance::VIEWS)],
         ]);
 
         $user = User::currentUser();
@@ -55,6 +57,10 @@ class AppearanceController extends Controller
             'focus_y' => $data['focus_y'],
             'accent' => isset($data['accent']) ? strtoupper($data['accent']) : null,
         ]);
+
+        if (isset($data['default_view'])) {
+            $appearance->default_view = $data['default_view'];
+        }
 
         if ($request->hasFile('phone')) {
             $appearance->phone_image = $this->store($request->file('phone'));
@@ -79,6 +85,7 @@ class AppearanceController extends Controller
             'phone' => $appearance->phone_image ? asset('storage/'.$appearance->phone_image) : null,
             'accent' => $appearance->accentColour(),
             'accent_ink' => $appearance->accentInk(),
+            'default_view' => $appearance->defaultView(),
         ]);
     }
 
