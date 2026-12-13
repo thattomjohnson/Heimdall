@@ -6008,6 +6008,7 @@ function _asyncToGenerator(n) {
 }
 // resources/assets/glass/appearance.js
 var MAX_EDGE = 3840;
+var AVATAR_EDGE = 512;
 var PROPS = [
 	"--accent",
 	"--accent-ink",
@@ -6080,15 +6081,24 @@ var loadImage = (url) => new Promise((resolve, reject) => {
 	img.src = url;
 });
 var prepareImage = function() {
-	var _ref = _asyncToGenerator(function* (file) {
+	var _ref = _asyncToGenerator(function* (file, square = false) {
 		const source = URL.createObjectURL(file);
 		try {
 			const img = yield loadImage(source);
-			const scale = Math.min(1, MAX_EDGE / Math.max(img.naturalWidth, img.naturalHeight));
+			const w = img.naturalWidth;
+			const h = img.naturalHeight;
 			const canvas = document.createElement("canvas");
-			canvas.width = Math.round(img.naturalWidth * scale);
-			canvas.height = Math.round(img.naturalHeight * scale);
-			canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+			if (square) {
+				const side = Math.min(w, h);
+				canvas.width = Math.min(side, AVATAR_EDGE);
+				canvas.height = canvas.width;
+				canvas.getContext("2d").drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, canvas.width, canvas.height);
+			} else {
+				const scale = Math.min(1, MAX_EDGE / Math.max(w, h));
+				canvas.width = Math.round(w * scale);
+				canvas.height = Math.round(h * scale);
+				canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+			}
 			const blob = yield new Promise((resolve, reject) => {
 				canvas.toBlob((b) => b ? resolve(b) : reject(/* @__PURE__ */ new Error("Couldn't re-save the picture.")), "image/jpeg", .86);
 			});
@@ -6121,6 +6131,7 @@ function initAppearance() {
 	const blur = $("appearance-blur");
 	const custom = $("appearance-accent");
 	const suggested = $("appearance-suggested");
+	const avatarPreview = $("appearance-avatar-preview");
 	const saved = {
 		desktop: form.dataset.desktop || "",
 		phone: form.dataset.phone || "",
@@ -6129,7 +6140,8 @@ function initAppearance() {
 		blur: Number(form.dataset.blur),
 		fx: Number(form.dataset.focusX),
 		fy: Number(form.dataset.focusY),
-		view: form.dataset.view || "glass"
+		view: form.dataset.view || "glass",
+		avatar: form.dataset.avatar || ""
 	};
 	let state;
 	let savedStyle = {};
@@ -6164,13 +6176,17 @@ function initAppearance() {
 		form.querySelectorAll("input[name=\"default_view\"]").forEach((radio) => {
 			radio.checked = radio.value === state.view;
 		});
+		avatarPreview.style.backgroundImage = state.avatar ? `url("${state.avatar}")` : "";
+		avatarPreview.classList.toggle("has-photo", Boolean(state.avatar));
 	};
 	const open = () => {
 		state = _objectSpread2(_objectSpread2({}, saved), {}, {
 			desktopBlob: null,
 			phoneBlob: null,
 			removeDesktop: false,
-			removePhone: false
+			removePhone: false,
+			avatarBlob: null,
+			removeAvatar: false
 		});
 		savedStyle = Object.fromEntries(PROPS.map((p) => [p, body.style.getPropertyValue(p)]));
 		savedClasses = body.className;
@@ -6238,6 +6254,37 @@ function initAppearance() {
 			return _ref2.apply(this, arguments);
 		};
 	}();
+	$("appearance-avatar").addEventListener("change", function() {
+		var _ref3 = _asyncToGenerator(function* (event) {
+			const file = event.target.files && event.target.files[0];
+			event.target.value = "";
+			if (!file) return;
+			status.textContent = "Preparing photo…";
+			try {
+				const { blob, url } = yield prepareImage(file, true);
+				Object.assign(state, {
+					avatar: url,
+					avatarBlob: blob,
+					removeAvatar: false
+				});
+				status.textContent = "";
+				render();
+			} catch (error) {
+				status.textContent = error.message;
+			}
+		});
+		return function(_x3) {
+			return _ref3.apply(this, arguments);
+		};
+	}());
+	$("appearance-avatar-remove").addEventListener("click", () => {
+		Object.assign(state, {
+			avatar: "",
+			avatarBlob: null,
+			removeAvatar: true
+		});
+		render();
+	});
 	$("appearance-desktop").addEventListener("change", pick("desktop"));
 	$("appearance-phone").addEventListener("change", pick("phone"));
 	$("appearance-desktop-remove").addEventListener("click", () => {
@@ -6301,7 +6348,7 @@ function initAppearance() {
 		render();
 	});
 	form.addEventListener("submit", function() {
-		var _ref3 = _asyncToGenerator(function* (event) {
+		var _ref4 = _asyncToGenerator(function* (event) {
 			event.preventDefault();
 			const data = new FormData();
 			data.append("dim", String(state.dim));
@@ -6314,6 +6361,8 @@ function initAppearance() {
 			else if (state.removeDesktop) data.append("remove_desktop", "1");
 			if (state.phoneBlob) data.append("phone", state.phoneBlob, "background-phone.jpg");
 			else if (state.removePhone) data.append("remove_phone", "1");
+			if (state.avatarBlob) data.append("avatar", state.avatarBlob, "avatar.jpg");
+			else if (state.removeAvatar) data.append("remove_avatar", "1");
 			status.textContent = "Saving…";
 			$("appearance-save").disabled = true;
 			try {
@@ -6340,7 +6389,16 @@ function initAppearance() {
 					blur: state.blur,
 					fx: state.fx,
 					fy: state.fy,
-					view: result.default_view || state.view
+					view: result.default_view || state.view,
+					avatar: result.avatar || ""
+				});
+				document.querySelectorAll(".glass-user").forEach((button) => {
+					const face = document.createElement(saved.avatar ? "img" : "span");
+					if (saved.avatar) {
+						face.src = saved.avatar;
+						face.alt = "";
+					} else face.textContent = avatarPreview.dataset.initial;
+					button.replaceChildren(face);
 				});
 				state = _objectSpread2({}, saved);
 				render();
@@ -6352,8 +6410,8 @@ function initAppearance() {
 				$("appearance-save").disabled = false;
 			}
 		});
-		return function(_x3) {
-			return _ref3.apply(this, arguments);
+		return function(_x4) {
+			return _ref4.apply(this, arguments);
 		};
 	}());
 }

@@ -652,6 +652,23 @@ a {
   align-items: flex-start;
 }
 
+.appearance-avatar {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: 1px solid var(--panel-line);
+  background: var(--accent) center/cover no-repeat;
+  color: var(--accent-ink, #0b0f14);
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  font-weight: 700;
+}
+.appearance-avatar:not(.has-photo)::after {
+  content: attr(data-initial);
+}
+
 .appearance-phone-preview {
   flex: none;
   width: 64px;

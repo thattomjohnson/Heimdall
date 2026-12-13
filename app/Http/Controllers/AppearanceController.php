@@ -12,7 +12,8 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
 
 /**
- * heimdall-gusgato: saves the current user's Glass look (Appearance panel).
+ * heimdall-gusgato: saves the current user's Glass look (Appearance panel),
+ * start page and profile photo.
  *
  * The browser shrinks and re-saves photos as JPEG before they get here; the
  * server still only accepts real JPEG/PNG/WebP images up to 10 MB. Replaced
@@ -21,6 +22,9 @@ use Illuminate\Validation\Rule;
 class AppearanceController extends Controller
 {
     use ChecksRolesAdmin;
+
+    // The browser crops profile photos square and shrinks them to 512 px first.
+    private const AVATAR_RULES = ['nullable', 'file', 'mimes:jpeg,jpg,png,webp', 'max:2048', 'dimensions:max_width=1024,max_height=1024'];
 
     private const IMAGE_RULES = ['nullable', 'file', 'mimes:jpeg,jpg,png,webp', 'max:10240', 'dimensions:max_width=4096,max_height=4096'];
 
@@ -46,6 +50,8 @@ class AppearanceController extends Controller
             'remove_desktop' => ['nullable', 'boolean'],
             'remove_phone' => ['nullable', 'boolean'],
             'default_view' => ['nullable', Rule::in(Appearance::VIEWS)],
+            'avatar' => self::AVATAR_RULES,
+            'remove_avatar' => ['nullable', 'boolean'],
         ]);
 
         $user = User::currentUser();
@@ -78,6 +84,17 @@ class AppearanceController extends Controller
             $user->settings()->detach($desktop->id);
         }
 
+        // Upstream's users.avatar, so /classic, the user picker and the Users page show it too.
+        // The old file stays on disk, like replaced backgrounds.
+        if ($request->hasFile('avatar') || $request->boolean('remove_avatar')) {
+            $user->avatar = $request->hasFile('avatar')
+                ? $this->store($request->file('avatar'), 'avatars')
+                : null;
+            $user->save();
+            // The signed-in user is kept in the session; keep that copy current.
+            session(['current_user' => $user]);
+        }
+
         $desktop_path = Setting::fetch('background_image');
 
         return response()->json([
@@ -86,12 +103,13 @@ class AppearanceController extends Controller
             'accent' => $appearance->accentColour(),
             'accent_ink' => $appearance->accentInk(),
             'default_view' => $appearance->defaultView(),
+            'avatar' => $user->avatar ? asset('storage/'.$user->avatar) : null,
         ]);
     }
 
-    private function store(UploadedFile $file): string
+    private function store(UploadedFile $file, string $folder = 'backgrounds'): string
     {
-        $path = $file->store('backgrounds', 'public');
+        $path = $file->store($folder, 'public');
         if (! $path) {
             abort(500, 'The image could not be stored.');
         }

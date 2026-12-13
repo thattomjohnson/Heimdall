@@ -1,10 +1,12 @@
 // heimdall-gusgato: Appearance panel. Previews live on the dashboard and saves
-// the current user's background, phone background, focus, darkening, blur and accent.
+// the current user's background, phone background, focus, darkening, blur, accent,
+// start page and profile photo (cropped square and shrunk to 512 px).
 // Photos are shrunk to 3840 px and re-saved as JPEG in the browser before upload,
 // which also drops their EXIF data (location included) and turns HEIC into JPEG
 // wherever the browser can open HEIC.
 
 const MAX_EDGE = 3840;
+const AVATAR_EDGE = 512;
 const PROPS = [
   "--accent",
   "--accent-ink",
@@ -88,18 +90,37 @@ const loadImage = (url) =>
   });
 
 // Returns { blob, url, img } for a resized JPEG copy of the chosen file.
-const prepareImage = async (file) => {
+// With square set, the middle square of the picture is kept, at most AVATAR_EDGE px.
+const prepareImage = async (file, square = false) => {
   const source = URL.createObjectURL(file);
   try {
     const img = await loadImage(source);
-    const scale = Math.min(
-      1,
-      MAX_EDGE / Math.max(img.naturalWidth, img.naturalHeight)
-    );
+    const w = img.naturalWidth;
+    const h = img.naturalHeight;
     const canvas = document.createElement("canvas");
-    canvas.width = Math.round(img.naturalWidth * scale);
-    canvas.height = Math.round(img.naturalHeight * scale);
-    canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+    if (square) {
+      const side = Math.min(w, h);
+      canvas.width = Math.min(side, AVATAR_EDGE);
+      canvas.height = canvas.width;
+      canvas
+        .getContext("2d")
+        .drawImage(
+          img,
+          (w - side) / 2,
+          (h - side) / 2,
+          side,
+          side,
+          0,
+          0,
+          canvas.width,
+          canvas.height
+        );
+    } else {
+      const scale = Math.min(1, MAX_EDGE / Math.max(w, h));
+      canvas.width = Math.round(w * scale);
+      canvas.height = Math.round(h * scale);
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+    }
     const blob = await new Promise((resolve, reject) => {
       canvas.toBlob(
         (b) =>
@@ -131,6 +152,7 @@ export default function initAppearance() {
   const blur = $("appearance-blur");
   const custom = $("appearance-accent");
   const suggested = $("appearance-suggested");
+  const avatarPreview = $("appearance-avatar-preview");
 
   const saved = {
     desktop: form.dataset.desktop || "",
@@ -141,6 +163,7 @@ export default function initAppearance() {
     fx: Number(form.dataset.focusX),
     fy: Number(form.dataset.focusY),
     view: form.dataset.view || "glass",
+    avatar: form.dataset.avatar || "",
   };
   let state;
   let savedStyle = {};
@@ -197,6 +220,10 @@ export default function initAppearance() {
       // eslint-disable-next-line no-param-reassign
       radio.checked = radio.value === state.view;
     });
+    avatarPreview.style.backgroundImage = state.avatar
+      ? `url("${state.avatar}")`
+      : "";
+    avatarPreview.classList.toggle("has-photo", Boolean(state.avatar));
   };
 
   const open = () => {
@@ -206,6 +233,8 @@ export default function initAppearance() {
       phoneBlob: null,
       removeDesktop: false,
       removePhone: false,
+      avatarBlob: null,
+      removeAvatar: false,
     };
     savedStyle = Object.fromEntries(
       PROPS.map((p) => [p, body.style.getPropertyValue(p)])
@@ -289,6 +318,28 @@ export default function initAppearance() {
       status.textContent = error.message;
     }
   };
+  $("appearance-avatar").addEventListener("change", async (event) => {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+    status.textContent = "Preparing photo…";
+    try {
+      const { blob, url } = await prepareImage(file, true);
+      Object.assign(state, {
+        avatar: url,
+        avatarBlob: blob,
+        removeAvatar: false,
+      });
+      status.textContent = "";
+      render();
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  });
+  $("appearance-avatar-remove").addEventListener("click", () => {
+    Object.assign(state, { avatar: "", avatarBlob: null, removeAvatar: true });
+    render();
+  });
   $("appearance-desktop").addEventListener("change", pick("desktop"));
   $("appearance-phone").addEventListener("change", pick("phone"));
 
@@ -378,6 +429,8 @@ export default function initAppearance() {
     if (state.phoneBlob)
       data.append("phone", state.phoneBlob, "background-phone.jpg");
     else if (state.removePhone) data.append("remove_phone", "1");
+    if (state.avatarBlob) data.append("avatar", state.avatarBlob, "avatar.jpg");
+    else if (state.removeAvatar) data.append("remove_avatar", "1");
 
     status.textContent = "Saving…";
     $("appearance-save").disabled = true;
@@ -407,6 +460,17 @@ export default function initAppearance() {
         fx: state.fx,
         fy: state.fy,
         view: result.default_view || state.view,
+        avatar: result.avatar || "",
+      });
+      document.querySelectorAll(".glass-user").forEach((button) => {
+        const face = document.createElement(saved.avatar ? "img" : "span");
+        if (saved.avatar) {
+          face.src = saved.avatar;
+          face.alt = "";
+        } else {
+          face.textContent = avatarPreview.dataset.initial;
+        }
+        button.replaceChildren(face);
       });
       state = { ...saved };
       render();
