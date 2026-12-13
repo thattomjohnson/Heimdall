@@ -242,12 +242,12 @@ class AppearanceTest extends TestCase
         $this->seed();
         $user = $this->actAs();
 
-        $this->get('/')->assertOk()->assertSee('id="glass-grid"', false);
+        $this->get('/')->assertOk()->assertSee('class="glass-body', false);
 
         Appearance::create(['user_id' => $user->id, 'default_view' => 'classic']);
 
-        $this->get('/')->assertOk()->assertSee('id="sortable"', false)->assertDontSee('id="glass-grid"', false);
-        $this->get('/glass')->assertOk()->assertSee('id="glass-grid"', false);
+        $this->get('/')->assertOk()->assertSee('id="sortable"', false)->assertDontSee('class="glass-body', false);
+        $this->get('/glass')->assertOk()->assertSee('class="glass-body', false);
         $this->get('/classic')->assertOk()->assertSee('id="sortable"', false);
     }
 

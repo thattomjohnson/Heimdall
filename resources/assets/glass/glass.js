@@ -1,5 +1,6 @@
 // heimdall-gusgato: Glass dashboard behaviour. Snap grid (gridstack), clock,
 // app tabs and search, and the edit mode that saves a user's layout.
+// The classic dashboard's widget strip runs this too, with the same ids.
 import "@fontsource-variable/manrope";
 import "gridstack/dist/gridstack.min.css";
 import { GridStack } from "gridstack";
@@ -235,7 +236,11 @@ if (page && gridEl) {
               "X-CSRF-TOKEN": token,
             },
             credentials: "same-origin",
-            body: JSON.stringify({ widgets }),
+            // The classic dashboard edits every widget but the Apps ones.
+            body: JSON.stringify({
+              widgets,
+              scope: page.dataset.saveScope || "all",
+            }),
           });
           if (!response.ok) {
             const body = await response.json().catch(() => ({}));

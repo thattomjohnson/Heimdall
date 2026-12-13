@@ -13,7 +13,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
- * heimdall-gusgato: saves the current user's Glass dashboard layout.
+ * heimdall-gusgato: saves the current user's widget layout (Glass dashboard,
+ * and the widget strip on the classic one).
  */
 class WidgetController extends Controller
 {
@@ -35,7 +36,9 @@ class WidgetController extends Controller
     }
 
     /**
-     * Replace the current user's widgets with the posted layout.
+     * Replace the current user's widgets with the posted layout. With scope
+     * "classic" (the classic dashboard, which has no Apps widgets) the user's
+     * Apps widgets are kept as they are and only the others are replaced.
      */
     public function update(Request $request): JsonResponse
     {
@@ -53,9 +56,26 @@ class WidgetController extends Controller
             'widgets.*.h' => ['required', 'integer', 'min:1', 'max:60'],
             'widgets.*.config' => ['nullable', 'array'],
             'widgets.*.config.tag' => ['nullable', 'string', 'max:20'],
+            'scope' => ['nullable', Rule::in(['all', 'classic'])],
         ]);
 
-        $rows = [];
+        $user = User::currentUser();
+        $kept = [];
+        if (($data['scope'] ?? 'all') === 'classic') {
+            if (collect($data['widgets'])->contains('type', 'apps')) {
+                return response()->json(['message' => 'The classic dashboard has no Apps widgets.'], 422);
+            }
+            // forUser() gives the defaults when nothing is saved yet, so the
+            // default Apps widget is saved here rather than lost.
+            $kept = Widget::forUser($user)->where('type', 'apps')
+                ->map(fn (Widget $widget) => $widget->only(['type', 'x', 'y', 'w', 'h', 'config']))
+                ->values()->all();
+            if (count($kept) + count($data['widgets']) > Widget::MAX_WIDGETS) {
+                return response()->json(['message' => 'That is more than '.Widget::MAX_WIDGETS.' widgets.'], 422);
+            }
+        }
+
+        $rows = $kept;
         foreach ($data['widgets'] as $i => $widget) {
             if ($widget['x'] + $widget['w'] > $cols) {
                 return response()->json([
@@ -72,7 +92,6 @@ class WidgetController extends Controller
             ];
         }
 
-        $user = User::currentUser();
         DB::transaction(function () use ($user, $rows) {
             Widget::where('user_id', $user->getId())->delete();
             foreach ($rows as $row) {
@@ -81,7 +100,7 @@ class WidgetController extends Controller
         });
 
         return response()->json([
-            'saved' => count($rows),
+            'saved' => count($rows) - count($kept),
         ]);
     }
 

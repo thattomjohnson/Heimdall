@@ -3,6 +3,7 @@
 @section('content')
     @include('partials.taglist')
     @include('partials.search')
+    @include('glass.classic-widgets')
 
     @if((isset($apps) && $apps->first()) || (isset($categories) && $categories->first()))
         @include('sortable')        

@@ -6840,7 +6840,10 @@ if (page && gridEl) {
 						"X-CSRF-TOKEN": token
 					},
 					credentials: "same-origin",
-					body: JSON.stringify({ widgets })
+					body: JSON.stringify({
+						widgets,
+						scope: page.dataset.saveScope || "all"
+					})
 				});
 				if (!response.ok) {
 					const body = yield response.json().catch(() => ({}));
