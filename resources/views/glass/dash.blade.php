@@ -14,7 +14,7 @@
     $hour = (int) now()->format('G');
     $greeting = $hour < 12 ? 'Good morning' : ($hour < 18 ? 'Good afternoon' : 'Good evening');
     // Same rule as the "allowed" middleware on /widgets/data: a public_front visitor sees the dash, not the feeds.
-    $live = $current_user->isOpenToVisitor()
+    $live_data = $current_user->isOpenToVisitor()
         ? ['feeds' => \App\Feed::snapshot(), 'now' => now()->toIso8601String()]
         : null;
 ?>
@@ -45,7 +45,7 @@
 </head>
 <body class="glass-body{{ $bg ? ' has-bg' : '' }}{{ $phone_bg ? ' has-phone-bg' : '' }}" style="{{ $body_style }}">
 <div class="glass-bg" aria-hidden="true"></div>
-<div class="glass-page" id="glass" data-save-url="{{ route('widgets.update') }}" data-live-url="{{ $live ? route('widgets.data') : '' }}">
+<div class="glass-page" id="glass" data-save-url="{{ route('widgets.update') }}" data-live-url="{{ $live_data ? route('widgets.data') : '' }}">
 
     <header class="glass-header">
         <form class="glass glass-search" role="search" @if($provider) action="{{ url('search') }}" method="get"{!! getLinkTargetAttribute() !!} @endif>
@@ -141,7 +141,7 @@
 @endif
 
 {{-- Live widget data as cached right now, so widgets draw at once; glass.js then polls /widgets/data. --}}
-<script type="application/json" id="live-data">{!! json_encode($live, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
+<script type="application/json" id="live-data">{!! json_encode($live_data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
 
 <script id="custom_js">
 /* editable using the 'Settings > Advanced > Custom JavaScript' option */
