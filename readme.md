@@ -1,3 +1,32 @@
+# heimdall-gusgato
+
+A fork of [linuxserver/Heimdall](https://github.com/linuxserver/Heimdall) for one household's homelab. Everything below the line further down is upstream's README and still applies.
+
+**What the fork adds**
+- **Two dashboards.** *Glass* (frosted panels on a 12-column snap grid of widgets, at `/glass`) and *Classic* (upstream's tiles, at `/classic`). Each user picks which one `/` opens (menu → Appearance → Start page).
+- **Widgets:** clock, Apps (tiles, all or one tag), weather (Open-Meteo), internet (UniFi gateway), shared calendar (a secret iCal address). The same layout shows on both dashboards; Classic shows it above its tiles and leaves out the Apps widgets.
+- **Per-user look:** background picture (plus an optional phone one), focus point, darkening, glass blur, accent colour, profile photo.
+- **Needs Tailscale** flag per tile (a badge only).
+
+**Image.** `ghcr.io/thattomjohnson/heimdall-gusgato:<version>`, **linux/arm64 only**, built on top of a pinned `lscr.io/linuxserver/heimdall` tag (see `Dockerfile`). Versions are in `VERSION`; every version stays in GHCR for rollback. There is no `latest`.
+
+**Running it.** `compose.yaml` is the real stack for one host: change the bind address and port, the `/config` host path and the `10.200.x.0/24` subnet for yours. Widget settings are environment variables (empty = the widget says "not set up"):
+
+| Variable | For |
+|---|---|
+| `WEATHER_LAT`, `WEATHER_LON` | Weather location |
+| `UNIFI_URL`, `UNIFI_API_KEY` (or `UNIFI_USERNAME` / `UNIFI_PASSWORD`, a view-only local account), `UNIFI_VERIFY_TLS` (default `false`: gateways use a self-signed certificate) | Internet widget |
+| `CALENDAR_ICS_URL` | Calendar widget. The secret iCal address is a credential. |
+| `GUSGATO_DASH` | `glass` (default) or `classic`: what `/` opens for users who haven't picked |
+
+Keep credentials in your stack manager's environment settings, never in the repo.
+
+**Your data** is all in the `/config` volume (SQLite database `www/app.sqlite`, uploaded backgrounds, avatars and icons, `www/.env` with the app key). New versions run database migrations on start and can't be rolled back without that data, so **copy the whole `/config` folder before every upgrade**; to roll back, stop the container, put the copy back and start the previous tag.
+
+Plans and decisions: [PLAN.md](PLAN.md). Upstream needs PHP 8.4+ and Laravel 13 (the "Laravel 11" mention below is out of date).
+
+---
+
 # Heimdall
 
 [![Heimdall_Banner](https://i.imgur.com/iuV8w3y.png)](https://heimdall.site)

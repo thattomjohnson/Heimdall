@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Appearance;
 use App\Http\Controllers\Concerns\ChecksRolesAdmin;
 use App\Feed;
 use App\Item;
@@ -77,7 +78,9 @@ class WidgetController extends Controller
 
         $rows = $kept;
         foreach ($data['widgets'] as $i => $widget) {
-            if ($widget['x'] + $widget['w'] > $cols) {
+            // Check the edge with the final width, after raising it to the type's minimum.
+            $w = max($widget['w'], Widget::TYPES[$widget['type']]['minW']);
+            if ($widget['x'] + $w > $cols) {
                 return response()->json([
                     'message' => "Widget $i runs past the right edge of the grid.",
                 ], 422);
@@ -86,7 +89,7 @@ class WidgetController extends Controller
                 'type' => $widget['type'],
                 'x' => $widget['x'],
                 'y' => $widget['y'],
-                'w' => max($widget['w'], Widget::TYPES[$widget['type']]['minW']),
+                'w' => $w,
                 'h' => max($widget['h'], Widget::TYPES[$widget['type']]['minH']),
                 'config' => $this->config($widget),
             ];
@@ -97,6 +100,8 @@ class WidgetController extends Controller
             foreach ($rows as $row) {
                 Widget::create($row + ['user_id' => $user->getId()]);
             }
+            // From now on an empty layout means "empty", not "first visit".
+            Appearance::updateOrCreate(['user_id' => $user->getId()], ['layout_saved' => true]);
         });
 
         return response()->json([

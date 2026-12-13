@@ -351,4 +351,29 @@ class AppearanceTest extends TestCase
             ->assertSee('data-initial="E"', false)
             ->assertSee('id="appearance-avatar"', false);
     }
+
+    public function test_a_failed_upload_changes_nothing(): void
+    {
+        $this->seed();
+        $user = $this->actAs();
+        Appearance::create(['user_id' => $user->id, 'dim' => 25, 'blur' => 18, 'default_view' => 'glass']);
+
+        // The avatar is the last file stored; make storing it fail.
+        $disk = Storage::disk('public');
+        $failing = \Mockery::mock($disk)->makePartial();
+        $failing->shouldReceive('putFileAs')->andReturnUsing(
+            fn ($path, ...$rest) => str_starts_with((string) $path, 'avatars') ? false : $disk->putFileAs($path, ...$rest)
+        );
+        Storage::set('public', $failing);
+
+        $this->post('/appearance', $this->fields([
+            'default_view' => 'classic',
+            'phone' => UploadedFile::fake()->createWithContent('phone.png', $this->png(8, 8)),
+            'avatar' => UploadedFile::fake()->createWithContent('avatar.png', $this->png(8, 8)),
+        ]), ['Accept' => 'application/json'])->assertStatus(500);
+
+        $saved = Appearance::where('user_id', $user->id)->first();
+        $this->assertSame([25, 18, 'glass', null], [$saved->dim, $saved->blur, $saved->default_view, $saved->phone_image]);
+        $this->assertNull($user->fresh()->avatar);
+    }
 }

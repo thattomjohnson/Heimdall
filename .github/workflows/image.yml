@@ -7,14 +7,20 @@
 #      already published. It runs the same check again on the push to `gusgato`, so a stale
 #      PR can't move `deploy` to code that isn't in the image. If GHCR can't say whether
 #      the tag exists, "check" fails instead of guessing.
-#   2. "smoke" builds the image (amd64, on the runner), starts it with an empty /config and
+#   2. "tests" runs ci.yml (PHPUnit, ESLint, committed assets match the source, code
+#      sniffer) on the same commit; "publish" needs it.
+#   3. "smoke" builds the image (amd64, on the runner), starts it with an empty /config and
 #      checks /health, the dashboard, and that the queue and scheduler services are running.
-#   3. On merge to `gusgato`, "publish" builds ghcr.io/thattomjohnson/heimdall-gusgato:<version>
+#   4. On merge to `gusgato`, "publish" builds ghcr.io/thattomjohnson/heimdall-gusgato:<version>
 #      for linux/arm64 (isengard is an M4 Mac) and pushes it, unless that tag already exists
 #      (tags are never rebuilt in place; old tags stay in GHCR for rollback). "publish" checks
 #      GHCR again itself, so re-running a failed publish never rebuilds a tag it already pushed.
-#   4. Only after the image exists, "publish" moves the `deploy` branch to that commit.
+#   5. Only after the image exists, "publish" moves the `deploy` branch to that commit, and
+#      only forward: an older commit whose run finishes late never moves `deploy` back.
 #      Portainer's git-backed stack on isengard tracks `deploy`, never `gusgato`.
+#
+# Every commit gets its own run (concurrency is per commit), so merging several PRs in a
+# row publishes every version instead of GitHub dropping the queued runs in between.
 #
 # Nothing reaches into isengard: Portainer pulls from GitHub.
 # Actions are pinned to the same commits as palantir's image.yml (checked there 2026-11-21).
@@ -31,7 +37,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: heimdall-gusgato-image-${{ github.ref }}
+  group: heimdall-gusgato-image-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false # never cancel a half-finished publish
 
 env:
@@ -98,6 +104,10 @@ jobs:
             fi
           fi
 
+  tests:
+    name: Tests
+    uses: ./.github/workflows/ci.yml
+
   smoke:
     name: Build and smoke-test the image
     runs-on: ubuntu-24.04
@@ -152,7 +162,7 @@ jobs:
   publish:
     name: Publish image, then release to deploy branch
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/gusgato'
-    needs: [check, smoke]
+    needs: [check, tests, smoke]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -160,6 +170,8 @@ jobs:
       packages: write # push to GHCR
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # to check that deploy only moves forward
 
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
@@ -202,7 +214,19 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git push origin "HEAD:refs/heads/deploy" --force
+          # Fast-forward only. If a newer commit already reached deploy, leave it there.
+          if git fetch -q origin deploy 2>/dev/null && ! git merge-base --is-ancestor FETCH_HEAD HEAD; then
+            echo "::notice::deploy is already at a newer commit; leaving it there."
+            echo "### Image published; \`deploy\` left at the newer commit" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if ! git push origin "HEAD:refs/heads/deploy"; then
+            # Another run moved deploy between the check and the push: fine if it moved past us.
+            git fetch -q origin deploy
+            git merge-base --is-ancestor HEAD FETCH_HEAD || { echo "::error::could not move deploy"; exit 1; }
+            echo "::notice::deploy moved to a newer commit meanwhile; leaving it there."
+            exit 0
+          fi
           {
             echo "### Released to \`deploy\`"
             echo "- Image: \`$IMAGE:${{ needs.check.outputs.version }}\` (built this run: ${{ steps.recheck.outputs.exists != 'true' }})"

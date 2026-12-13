@@ -1,9 +1,11 @@
 name: Tests (PHP)
 
+# Called by image.yml for every PR into `gusgato` and every push to it, so the
+# image is only published (and `deploy` only moved) when these pass for the same
+# commit. Run it by hand from the Actions tab if needed.
 on:
-  pull_request:
-  push:
-    branches: [gusgato]
+  workflow_call:
+  workflow_dispatch:
 
 jobs:
   tests:
@@ -11,6 +13,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the code sniffer compares against the base commit
 
       - name: Setup PHP, with composer and extensions
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
@@ -34,6 +38,16 @@ jobs:
       - name: Install node modules and build assets
         run: npm ci && npm run dev
 
+      # The image ships the committed public/build, not this rebuild, so they must match.
+      - name: Committed assets match the source
+        run: |
+          changes=$(git status --porcelain --untracked-files=all -- public/build)
+          if [ -n "$changes" ]; then
+            echo "$changes"
+            echo "::error::public/build is out of date. Run 'npm run dev' and commit public/build."
+            exit 1
+          fi
+
       - name: Run ESLint
         run: npm run lint
 
@@ -42,8 +56,24 @@ jobs:
         env:
           APP_ENV: testing
 
-      - name: Php code sniffer
-        run: ./vendor/bin/phpcs --config-set ignore_warnings_on_exit 1
+      # Errors only (-n), on the PHP files this change touches: upstream still has an
+      # old backlog in a few files it never changed.
+      - name: Php code sniffer (changed files)
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "${{ github.event_name }}" in
+            pull_request) base=${{ github.event.pull_request.base.sha }} ;;
+            push) base=${{ github.event.before }} ;;
+            *) base=$(git merge-base origin/gusgato HEAD) ;;
+          esac
+          if ! git cat-file -e "$base^{commit}" 2>/dev/null; then base=$(git merge-base origin/gusgato HEAD); fi
+          files=$(git diff --name-only --diff-filter=ACMR "$base"...HEAD -- \
+            'app/*.php' 'bootstrap/*.php' 'config/*.php' 'routes/*.php' 'resources/*.php' \
+            ':(exclude)*.blade.php' ':(exclude)app/SupportedApps/*' ':(exclude)bootstrap/cache/*' ':(exclude)resources/lang/*')
+          if [ -z "$files" ]; then echo "No PHP files to check."; exit 0; fi
+          echo "$files"
+          ./vendor/bin/phpcs -n $files
 
       - name: Upload artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

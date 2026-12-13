@@ -291,6 +291,7 @@ class LiveWidgetsTest extends TestCase
     public function test_a_public_front_visitor_gets_no_feed_data_in_the_page(): void
     {
         $this->seed();
+        config(['gusgato.feeds.calendar.ics_url' => self::ICS_URL]);
         // Same setup as SearchItemsTest: user 1 with a password and a public front page.
         $user = User::find(1);
         $user->forceFill(['password' => bcrypt('secret'), 'public_front' => 1])->save();
@@ -371,5 +372,24 @@ UID:a5@google.com
 END:VEVENT
 END:VCALENDAR
 ICS;
+    }
+
+    public function test_a_source_that_is_no_longer_set_up_sends_none_of_its_cached_data(): void
+    {
+        $this->seed();
+        $this->actAs();
+        Feed::create(['key' => 'calendar', 'ok' => true, 'error' => null, 'data' => ['days' => [['date' => '2026-12-08', 'events' => [['title' => 'Private dentist visit', 'all_day' => true, 'time' => null, 'end' => null]]]]], 'fetched_at' => now(), 'attempted_at' => now()]);
+
+        config(['gusgato.feeds.calendar.ics_url' => self::ICS_URL]);
+        $this->getJson('/widgets/data')->assertOk()->assertJsonPath('feeds.calendar.ok', true);
+
+        config(['gusgato.feeds.calendar.ics_url' => null]);
+        $response = $this->getJson('/widgets/data')->assertOk();
+        $response->assertJsonPath('feeds.calendar', [
+            'configured' => false, 'ok' => false, 'error' => null, 'fetched_at' => null,
+            'stale_after' => $response->json('feeds.calendar.stale_after'), 'data' => null,
+        ]);
+        $this->assertStringNotContainsString('Private dentist visit', $response->getContent());
+        $this->assertStringNotContainsString('Private dentist visit', $this->get('/')->getContent());
     }
 }
