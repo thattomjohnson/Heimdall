@@ -43,7 +43,9 @@ class Feed extends Model
         $rows = Schema::hasTable('feeds') ? self::all()->keyBy('key') : collect();
         $out = [];
         foreach (Feeds\Feeds::sources() as $key => $source) {
-            $row = $rows->get($key);
+            // A source that is no longer set up sends nothing it cached while it was
+            // (e.g. calendar titles from before the address was removed).
+            $row = $source->configured() ? $rows->get($key) : null;
             $out[$key] = [
                 'configured' => $source->configured(),
                 'ok' => (bool) $row?->ok,

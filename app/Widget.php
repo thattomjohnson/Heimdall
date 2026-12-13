@@ -52,8 +52,9 @@ class Widget extends Model
     ];
 
     /**
-     * The saved layout for a user, or the default layout when they have none
-     * (or the table is not there yet, e.g. the first request after an upgrade).
+     * The saved layout for a user, or the default layout when they have never
+     * saved one (or the table is not there yet, e.g. the first request after an
+     * upgrade). A user who saved an empty layout gets an empty layout.
      * Defaults are not saved until the user saves a layout.
      */
     public static function forUser(?User $user): Collection
@@ -64,7 +65,11 @@ class Widget extends Model
                 ->orderBy('y')->orderBy('x')->get();
         }
 
-        return $saved->isNotEmpty() ? $saved : self::defaults();
+        if ($saved->isNotEmpty() || Appearance::forUser($user)->layout_saved) {
+            return $saved;
+        }
+
+        return self::defaults();
     }
 
     public static function defaults(): Collection

@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Schema;
  * @property int $blur
  * @property string|null $accent
  * @property string|null $default_view
+ * @property bool $layout_saved
  */
 class Appearance extends Model
 {
@@ -26,7 +27,7 @@ class Appearance extends Model
     /** Dashboards a user can pick as their start page. */
     public const VIEWS = ['glass', 'classic'];
 
-    protected $fillable = ['user_id', 'phone_image', 'focus_x', 'focus_y', 'dim', 'blur', 'accent', 'default_view'];
+    protected $fillable = ['user_id', 'phone_image', 'focus_x', 'focus_y', 'dim', 'blur', 'accent', 'default_view', 'layout_saved'];
 
     protected $attributes = [
         'focus_x' => 50,
@@ -40,6 +41,7 @@ class Appearance extends Model
         'focus_y' => 'integer',
         'dim' => 'integer',
         'blur' => 'integer',
+        'layout_saved' => 'boolean',
     ];
 
     /**

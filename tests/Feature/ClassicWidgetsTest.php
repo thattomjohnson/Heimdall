@@ -112,6 +112,7 @@ class ClassicWidgetsTest extends TestCase
     public function test_a_public_front_visitor_gets_no_feed_data_on_classic(): void
     {
         $this->seed();
+        config(['gusgato.feeds.calendar.ics_url' => 'https://calendar.example/secret.ics']);
         $user = User::find(1);
         $user->forceFill(['password' => bcrypt('secret'), 'public_front' => 1])->save();
         \App\Appearance::create(['user_id' => 1, 'default_view' => 'classic']);

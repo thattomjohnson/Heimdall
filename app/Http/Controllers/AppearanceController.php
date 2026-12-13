@@ -9,6 +9,7 @@ use App\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
@@ -55,6 +56,13 @@ class AppearanceController extends Controller
         ]);
 
         $user = User::currentUser();
+
+        // Store every new file first. If one fails, nothing below has changed yet
+        // (a file stored before the failure is left on disk, like replaced ones).
+        $phone_path = $request->hasFile('phone') ? $this->store($request->file('phone')) : null;
+        $desktop_path = $request->hasFile('desktop') ? $this->store($request->file('desktop')) : null;
+        $avatar_path = $request->hasFile('avatar') ? $this->store($request->file('avatar'), 'avatars') : null;
+
         $appearance = Appearance::firstOrNew(['user_id' => $user->getId()]);
         $appearance->fill([
             'dim' => $data['dim'],
@@ -68,29 +76,36 @@ class AppearanceController extends Controller
             $appearance->default_view = $data['default_view'];
         }
 
-        if ($request->hasFile('phone')) {
-            $appearance->phone_image = $this->store($request->file('phone'));
+        if ($phone_path) {
+            $appearance->phone_image = $phone_path;
         } elseif ($request->boolean('remove_phone')) {
             $appearance->phone_image = null;
-        }
-        $appearance->save();
-
-        $desktop = Setting::where('key', 'background_image')->first();
-        if ($desktop && $request->hasFile('desktop')) {
-            $path = $this->store($request->file('desktop'));
-            $user->settings()->detach($desktop->id);
-            $user->settings()->save($desktop, ['uservalue' => $path]);
-        } elseif ($desktop && $request->boolean('remove_desktop')) {
-            $user->settings()->detach($desktop->id);
         }
 
         // Upstream's users.avatar, so /classic, the user picker and the Users page show it too.
         // The old file stays on disk, like replaced backgrounds.
-        if ($request->hasFile('avatar') || $request->boolean('remove_avatar')) {
-            $user->avatar = $request->hasFile('avatar')
-                ? $this->store($request->file('avatar'), 'avatars')
-                : null;
-            $user->save();
+        $avatar_changed = $avatar_path || $request->boolean('remove_avatar');
+
+        // Then all database changes together: either the whole look is saved or none of it.
+        $desktop = Setting::where('key', 'background_image')->first();
+        DB::transaction(function () use ($appearance, $user, $desktop, $desktop_path, $avatar_changed, $avatar_path, $request) {
+            $appearance->save();
+
+            if ($desktop && $desktop_path) {
+                $user->settings()->detach($desktop->id);
+                $user->settings()->save($desktop, ['uservalue' => $desktop_path]);
+            } elseif ($desktop && $request->boolean('remove_desktop')) {
+                $user->settings()->detach($desktop->id);
+            }
+
+            if ($avatar_changed) {
+                // On the session's copy of the user too, so set it only inside the transaction.
+                $user->avatar = $avatar_path;
+                $user->save();
+            }
+        });
+
+        if ($avatar_changed) {
             // The signed-in user is kept in the session; keep that copy current.
             session(['current_user' => $user]);
         }

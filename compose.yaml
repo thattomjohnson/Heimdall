@@ -5,7 +5,7 @@ name: heimdall-gusgato
 
 services:
   heimdall-gusgato:
-    image: ghcr.io/thattomjohnson/heimdall-gusgato:0.6.0
+    image: ghcr.io/thattomjohnson/heimdall-gusgato:0.6.1
     container_name: heimdall-gusgato
     restart: unless-stopped
     environment:
@@ -20,6 +20,8 @@ services:
       - UNIFI_API_KEY=${UNIFI_API_KEY:-}
       - UNIFI_USERNAME=${UNIFI_USERNAME:-}
       - UNIFI_PASSWORD=${UNIFI_PASSWORD:-}
+      # The gateway has a self-signed certificate, so this stays false unless you give the container a trusted one.
+      - UNIFI_VERIFY_TLS=${UNIFI_VERIFY_TLS:-false}
       - CALENDAR_ICS_URL=${CALENDAR_ICS_URL:-}
     volumes:
       - /Users/isengard/docker/heimdall-gusgato/config:/config

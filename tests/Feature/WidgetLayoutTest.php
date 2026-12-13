@@ -168,4 +168,37 @@ class WidgetLayoutTest extends TestCase
         $_SERVER[self::ROLES_SERVER_KEY] = 'admin';
         $this->putJson('/widgets', $body, ['X-Roles' => 'admin'])->assertOk();
     }
+
+    public function test_a_first_visit_gets_the_defaults_but_an_emptied_layout_stays_empty(): void
+    {
+        $this->seed();
+        $this->actAs();
+
+        $this->assertSame(['clock', 'apps'], Widget::forUser(\App\User::currentUser())->pluck('type')->all());
+
+        $this->put_layout([])->assertOk()->assertJson(['saved' => 0]);
+
+        $this->assertCount(0, Widget::forUser(\App\User::currentUser()));
+        $html = $this->get('/glass')->assertOk()->getContent();
+        $grid = substr($html, strpos($html, 'id="glass-grid"'));
+        $grid = substr($grid, 0, strpos($grid, '</main>'));
+        $this->assertStringNotContainsString('grid-stack-item', $grid);
+    }
+
+    public function test_the_minimum_width_counts_when_checking_the_right_edge(): void
+    {
+        $this->seed();
+        $user = $this->actAs();
+
+        // A clock is at least 2 wide, so width 1 at column 11 would end at column 13.
+        $this->put_layout([
+            ['type' => 'clock', 'x' => 11, 'y' => 0, 'w' => 1, 'h' => 3, 'config' => []],
+        ])->assertStatus(422);
+        $this->assertSame(0, Widget::where('user_id', $user->id)->count());
+
+        $this->put_layout([
+            ['type' => 'clock', 'x' => 10, 'y' => 0, 'w' => 1, 'h' => 3, 'config' => []],
+        ])->assertOk();
+        $this->assertSame(2, Widget::where('user_id', $user->id)->first()->w);
+    }
 }
