@@ -7,6 +7,18 @@ return [
     'dash' => env('GUSGATO_DASH', 'glass'),
 
     /*
+    | Password reset by email (0.7.0). Offered only when mail is set up: the
+    | Resend API key is MAIL_PASSWORD (Portainer env UI, never the repo); the
+    | other MAIL_* values are plain settings in compose.yaml. The emailed link
+    | starts with public_url, the address people open Heimdall on from outside
+    | (e.g. the Cloudflare hostname); empty = the address the request came in on.
+    */
+    'password_reset' => [
+        'enabled' => (bool) env('MAIL_PASSWORD'),
+        'public_url' => env('GUSGATO_PUBLIC_URL'),
+    ],
+
+    /*
     | Live widget sources (Phase 7). Every value comes from the container's
     | environment (the Portainer stack env UI), never from the repo: this repo
     | is public, and the UniFi key and the calendar address are credentials.

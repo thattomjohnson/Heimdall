@@ -19,6 +19,9 @@ $user = \App\User::currentUser();
             {{ $user->username }}
             <input id="password" type="password" class="form-control" name="password" autofocus required>
             <button type="submit" class="btn btn-primary">Login</button>
+            @if(config('gusgato.password_reset.enabled'))
+            <a class="forgot" href="{{ route('password.request') }}">Forgot password?</a>
+            @endif
         </div>
     </div>
         

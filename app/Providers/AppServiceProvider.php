@@ -8,7 +8,9 @@ use App\Jobs\UpdateApps;
 use App\Setting;
 use App\User;
 use Barryvdh\LaravelIdeHelper\IdeHelperServiceProvider;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -31,6 +33,8 @@ class AppServiceProvider extends ServiceProvider
         }
 
         $this->createEnvFile();
+
+        $this->registerPasswordResetMail();
 
         $this->setupDatabase();
 
@@ -216,5 +220,30 @@ class AppServiceProvider extends ServiceProvider
         if ($lock->get()) {
             UpdateApps::dispatchAfterResponse();
         }
+    }
+
+    /**
+     * heimdall-gusgato: the password reset email (0.7.0). The link starts with
+     * GUSGATO_PUBLIC_URL when set, so it works from outside the LAN.
+     */
+    private function registerPasswordResetMail(): void
+    {
+        $link = function ($user, string $token): string {
+            $path = '/password/reset/'.$token.'?email='.urlencode($user->getEmailForPasswordReset());
+            $base = rtrim((string) config('gusgato.password_reset.public_url'), '/');
+
+            return $base !== '' ? $base.$path : url($path);
+        };
+        ResetPassword::createUrlUsing($link);
+
+        ResetPassword::toMailUsing(function ($user, string $token) use ($link) {
+            return (new MailMessage())
+                ->subject('Choose a new Heimdall password')
+                ->greeting('Hi '.$user->username.',')
+                ->line('Someone asked to reset the password for your Heimdall dashboard.')
+                ->action('Choose a new password', $link($user, $token))
+                ->line('The link works for 60 minutes. If you did not ask for this, ignore this email: your password stays as it is.')
+                ->salutation('Heimdall');
+        });
     }
 }

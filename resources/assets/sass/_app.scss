@@ -276,6 +276,34 @@ body {
 		font-size: 12px;
 		margin-top: 25px;
 	}
+	// heimdall-gusgato: password reset pages
+	.reset-box {
+		width: 320px;
+		max-width: calc(100vw - 40px);
+		box-sizing: border-box;
+		input.form-control {
+			color: $app-text;
+			width: 100%;
+			box-sizing: border-box;
+			padding: 5px 10px;
+			margin: 0 0 10px;
+		}
+	}
+	.reset-title {
+		margin: 5px 0 10px;
+		font-size: 20px;
+	}
+	.reset-msg {
+		margin: 0 0 15px;
+		font-size: 14px;
+		text-align: center;
+	}
+	.reset-error {
+		margin: 0 0 10px;
+		color: #ffb4b4;
+		font-size: 13px;
+		text-align: center;
+	}
 }
 
 .item-container {
