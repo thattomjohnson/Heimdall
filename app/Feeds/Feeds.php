@@ -17,6 +17,8 @@ class Feeds
         'weather' => WeatherSource::class,
         'internet' => InternetSource::class,
         'calendar' => CalendarSource::class,
+        'das' => DasSource::class,
+        'attention' => AttentionSource::class,
     ];
 
     /** @return array<string, Source> */

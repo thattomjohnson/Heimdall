@@ -11,9 +11,9 @@ use Illuminate\Console\Command;
  */
 class RefreshFeeds extends Command
 {
-    protected $signature = 'gusgato:feeds {--force : Refresh every source now} {--only= : Refresh one source (weather, internet, calendar)}';
+    protected $signature = 'gusgato:feeds {--force : Refresh every source now} {--only= : Refresh one source (weather, internet, calendar, das, attention)}';
 
-    protected $description = 'Refresh the live widget sources (weather, internet, calendar)';
+    protected $description = 'Refresh the live widget sources (weather, internet, calendar, DAS space, needs attention)';
 
     public function handle(): int
     {

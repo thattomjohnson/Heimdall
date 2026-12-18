@@ -1096,6 +1096,87 @@ a {
   color: var(--ink-2);
 }
 
+// DAS space (0.11.0)
+.das-free {
+  margin: 0 0 8px;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.das-bar {
+  height: 10px;
+  margin-bottom: 12px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+
+  .das-fill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: #86efac;
+  }
+
+  &.is-amber .das-fill {
+    background: #fbbf24;
+  }
+
+  &.is-red .das-fill {
+    background: #f87171;
+  }
+}
+
+// Needs attention (0.11.1)
+.att-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.att-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.att-dot {
+  width: 10px;
+  height: 10px;
+  margin-top: 5px;
+  flex: none;
+  border-radius: 50%;
+  background: #f87171;
+}
+
+.att-source .att-dot {
+  background: #fbbf24;
+}
+
+.att-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.att-title {
+  font-weight: 600;
+  color: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.att-sub {
+  font-size: 0.8rem;
+  color: var(--ink-2);
+}
+
 // Calendar
 .cal-days,
 .cal-events {

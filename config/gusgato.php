@@ -53,5 +53,33 @@ return [
             'ics_url' => env('CALENDAR_ICS_URL'),
             'days' => (int) env('CALENDAR_DAYS', 7),
         ],
+
+        // 0.11.0: free space on a disk that a Beszel agent reports (DAS 1 on barad-dûr), read from
+        // the Beszel hub with a read-only Beszel user that can see that system.
+        'das' => [
+            'url' => env('BESZEL_URL'),
+            'email' => env('BESZEL_EMAIL'),
+            'password' => env('BESZEL_PASSWORD'),
+            'system' => env('BESZEL_SYSTEM', 'barad-dur'),
+            // The agent's EXTRA_FILESYSTEMS entry, named with "__": /Volumes/DAS 1__DAS 1
+            'filesystem' => env('BESZEL_FILESYSTEM', 'DAS 1'),
+        ],
+
+        // 0.11.1: Needs attention. Uptime Kuma monitors that are down (its /metrics, with an API
+        // key) and containers that are unhealthy or stopped with an error, on each Portainer
+        // (a read-only user's access token). A host left empty is skipped.
+        'attention' => [
+            'kuma' => [
+                'url' => env('KUMA_URL'),
+                'api_key' => env('KUMA_API_KEY'),
+            ],
+            'portainers' => [
+                ['name' => 'barad-dûr', 'url' => env('PORTAINER_BARADDUR_URL'), 'api_key' => env('PORTAINER_BARADDUR_API_KEY')],
+                ['name' => 'minas-tirith', 'url' => env('PORTAINER_MINASTIRITH_URL'), 'api_key' => env('PORTAINER_MINASTIRITH_API_KEY')],
+                ['name' => 'isengard', 'url' => env('PORTAINER_ISENGARD_URL'), 'api_key' => env('PORTAINER_ISENGARD_API_KEY')],
+            ],
+            // Portainer ships a self-signed certificate.
+            'verify_tls' => (bool) env('PORTAINER_VERIFY_TLS', false),
+        ],
     ],
 ];

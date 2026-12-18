@@ -1,4 +1,4 @@
-// heimdall-gusgato: live widgets (weather, internet, calendar).
+// heimdall-gusgato: live widgets (weather, internet, calendar, DAS space, needs attention).
 // Data comes only from GET /widgets/data, which serves what the server-side
 // scheduler cached. The browser never talks to Open-Meteo, UniFi or Google.
 // Everything from the server is written with textContent, never as HTML.
@@ -12,6 +12,9 @@ const SETUP = {
     "Set UNIFI_API_KEY in the stack settings to show the internet status.",
   calendar:
     "Set CALENDAR_ICS_URL in the stack settings to show the shared calendar.",
+  attention:
+    "Set KUMA_URL and KUMA_API_KEY, or a PORTAINER_*_URL and API key, in the stack settings to show what needs attention.",
+  das: "Set BESZEL_URL, BESZEL_EMAIL and BESZEL_PASSWORD in the stack settings to show DAS 1 space.",
 };
 
 // Small fixed icons (static markup, no server data).
@@ -238,7 +241,114 @@ function calendar(data) {
   return f;
 }
 
-const RENDER = { weather, internet, calendar };
+// Beszel sizes are GiB; shown the way Beszel and Finder's "binary" mode do.
+function diskSize(gib) {
+  if (gib === null || gib === undefined) return "–";
+  return gib >= 1024
+    ? `${(gib / 1024).toFixed(gib >= 10240 ? 1 : 2)} TB`
+    : `${Math.round(gib)} GB`;
+}
+
+function das(data, nowMs, widget) {
+  const f = document.createDocumentFragment();
+  const title = widget?.querySelector(".live-title");
+  if (title && data.name) title.textContent = data.name;
+
+  const pct = Math.max(0, Math.min(100, Number(data.percent) || 0));
+  const level = pct >= 95 ? "is-red" : pct >= 85 ? "is-amber" : "";
+
+  f.append(el("p", "das-free", `${diskSize(data.free_gib)} free`));
+  const bar = el("div", `das-bar ${level}`.trim());
+  bar.setAttribute("role", "meter");
+  bar.setAttribute("aria-valuemin", "0");
+  bar.setAttribute("aria-valuemax", "100");
+  bar.setAttribute("aria-valuenow", String(pct));
+  bar.setAttribute("aria-label", `${pct}% used`);
+  const fill = el("span", "das-fill");
+  fill.style.width = `${pct}%`;
+  bar.append(fill);
+  f.append(bar);
+
+  const dl = el("dl", "live-rows");
+  dl.append(
+    row(
+      "Used",
+      `${diskSize(data.used_gib)} of ${diskSize(data.total_gib)} (${pct}%)`
+    )
+  );
+  let full = "Not filling up";
+  if (data.trend_days === null || data.trend_days === undefined)
+    full = "Needs a day of history";
+  else if (data.full_in_days)
+    full = `In about ${duration(data.full_in_days * 86400)}`;
+  dl.append(
+    row(
+      "Full",
+      full,
+      data.full_in_days && data.full_in_days <= 30 ? "is-warn" : ""
+    )
+  );
+  if (data.trend_days)
+    dl.append(
+      row("", `at the rate of the last ${data.trend_days} days`, "live-row-sub")
+    );
+  f.append(dl);
+  if (data.host_up === false)
+    f.append(
+      note(
+        "barad-dûr isn't reporting to Beszel right now; these are the last figures.",
+        "live-note is-error"
+      )
+    );
+  return f;
+}
+
+function attention(data) {
+  const f = document.createDocumentFragment();
+  const items = data.items || [];
+  const checked = data.checked || {};
+  const counts = [];
+  if (checked.monitors) counts.push(`${checked.monitors} monitors`);
+  if (checked.containers) counts.push(`${checked.containers} containers`);
+
+  if (!items.length) {
+    const top = el("div", "net-status is-up");
+    top.append(el("span", "net-dot"));
+    const text = el("div", "");
+    text.append(el("p", "net-state", "All clear"));
+    if (counts.length)
+      text.append(el("p", "net-sub", `${counts.join(", ")} checked`));
+    top.append(text);
+    f.append(top);
+    return f;
+  }
+
+  const list = el("ul", "att-list");
+  items.forEach((item) => {
+    const li = el("li", `att-item att-${item.kind || "other"}`);
+    li.append(el("span", "att-dot"));
+    const text = el("div", "att-text");
+    let title;
+    if (item.link && /^https?:\/\//i.test(item.link)) {
+      title = el("a", "att-title", item.title);
+      title.setAttribute("href", item.link);
+      title.setAttribute("target", "_blank");
+      title.setAttribute("rel", "noopener noreferrer");
+    } else {
+      title = el("span", "att-title", item.title);
+    }
+    text.append(title);
+    const sub = [item.detail, item.where].filter(Boolean).join(" · ");
+    text.append(el("span", "att-sub", sub));
+    li.append(text);
+    list.append(li);
+  });
+  f.append(list);
+  if (data.more) f.append(note(`and ${data.more} more`));
+  return f;
+}
+
+const RENDER = { weather, internet, calendar, das, attention };
 
 export default function initLive() {
   const page = document.getElementById("glass");
@@ -288,7 +398,7 @@ export default function initLive() {
         return;
       }
 
-      body.append(RENDER[type](feed.data, nowMs));
+      body.append(RENDER[type](feed.data, nowMs, widget));
       const age = feed.fetched_at
         ? (nowMs - Date.parse(feed.fetched_at)) / 1000
         : Infinity;

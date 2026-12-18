@@ -29,6 +29,8 @@
                     <button type="button" data-add="tpl-weather">Weather</button>
                     <button type="button" data-add="tpl-internet">Internet</button>
                     <button type="button" data-add="tpl-calendar">Calendar</button>
+                    <button type="button" data-add="tpl-das">DAS 1 space</button>
+                    <button type="button" data-add="tpl-attention">Needs attention</button>
                 </div>
             </details>
             <button type="button" class="glass-btn glass-btn-outline" id="glass-undo" title="Undo (Ctrl+Z or ⌘Z)" disabled>Undo</button>
