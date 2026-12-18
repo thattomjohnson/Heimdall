@@ -6421,6 +6421,7 @@ var SETUP = {
 	weather: "Set WEATHER_LAT and WEATHER_LON in the stack settings to show the weather.",
 	internet: "Set UNIFI_API_KEY in the stack settings to show the internet status.",
 	calendar: "Set CALENDAR_ICS_URL in the stack settings to show the shared calendar.",
+	attention: "Set KUMA_URL and KUMA_API_KEY, or a PORTAINER_*_URL and API key, in the stack settings to show what needs attention.",
 	das: "Set BESZEL_URL, BESZEL_EMAIL and BESZEL_PASSWORD in the stack settings to show DAS 1 space."
 };
 var ICONS = {
@@ -6622,11 +6623,51 @@ function das(data, nowMs, widget) {
 	if (data.host_up === false) f.append(note("barad-dûr isn't reporting to Beszel right now; these are the last figures.", "live-note is-error"));
 	return f;
 }
+function attention(data) {
+	const f = document.createDocumentFragment();
+	const items = data.items || [];
+	const checked = data.checked || {};
+	const counts = [];
+	if (checked.monitors) counts.push(`${checked.monitors} monitors`);
+	if (checked.containers) counts.push(`${checked.containers} containers`);
+	if (!items.length) {
+		const top = el("div", "net-status is-up");
+		top.append(el("span", "net-dot"));
+		const text = el("div", "");
+		text.append(el("p", "net-state", "All clear"));
+		if (counts.length) text.append(el("p", "net-sub", `${counts.join(", ")} checked`));
+		top.append(text);
+		f.append(top);
+		return f;
+	}
+	const list = el("ul", "att-list");
+	items.forEach((item) => {
+		const li = el("li", `att-item att-${item.kind || "other"}`);
+		li.append(el("span", "att-dot"));
+		const text = el("div", "att-text");
+		let title;
+		if (item.link && /^https?:\/\//i.test(item.link)) {
+			title = el("a", "att-title", item.title);
+			title.setAttribute("href", item.link);
+			title.setAttribute("target", "_blank");
+			title.setAttribute("rel", "noopener noreferrer");
+		} else title = el("span", "att-title", item.title);
+		text.append(title);
+		const sub = [item.detail, item.where].filter(Boolean).join(" · ");
+		text.append(el("span", "att-sub", sub));
+		li.append(text);
+		list.append(li);
+	});
+	f.append(list);
+	if (data.more) f.append(note(`and ${data.more} more`));
+	return f;
+}
 var RENDER = {
 	weather,
 	internet,
 	calendar,
-	das
+	das,
+	attention
 };
 function initLive() {
 	const page = document.getElementById("glass");

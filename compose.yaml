@@ -5,7 +5,7 @@ name: heimdall-gusgato
 
 services:
   heimdall-gusgato:
-    image: ghcr.io/thattomjohnson/heimdall-gusgato:0.11.0
+    image: ghcr.io/thattomjohnson/heimdall-gusgato:0.11.1
     container_name: heimdall-gusgato
     restart: unless-stopped
     environment:
@@ -30,6 +30,17 @@ services:
       - BESZEL_PASSWORD=${BESZEL_PASSWORD:-}
       - BESZEL_SYSTEM=${BESZEL_SYSTEM:-barad-dur}
       - BESZEL_FILESYSTEM=${BESZEL_FILESYSTEM:-DAS 1}
+      # Needs attention widget (0.11.1). The API keys are secrets: Portainer env UI only.
+      # Kuma: Settings > API Keys. Portainer: a read-only user's access token, one per host.
+      - KUMA_URL=${KUMA_URL:-}
+      - KUMA_API_KEY=${KUMA_API_KEY:-}
+      - PORTAINER_BARADDUR_URL=${PORTAINER_BARADDUR_URL:-}
+      - PORTAINER_BARADDUR_API_KEY=${PORTAINER_BARADDUR_API_KEY:-}
+      - PORTAINER_MINASTIRITH_URL=${PORTAINER_MINASTIRITH_URL:-}
+      - PORTAINER_MINASTIRITH_API_KEY=${PORTAINER_MINASTIRITH_API_KEY:-}
+      - PORTAINER_ISENGARD_URL=${PORTAINER_ISENGARD_URL:-}
+      - PORTAINER_ISENGARD_API_KEY=${PORTAINER_ISENGARD_API_KEY:-}
+      - PORTAINER_VERIFY_TLS=${PORTAINER_VERIFY_TLS:-false}
       # Password reset by email (0.7.0), sent through Resend's SMTP. Only MAIL_PASSWORD (a Resend
       # API key with sending access to gusgato.com) is a secret: Portainer env UI only. Empty = no
       # "Forgot password?" link. GUSGATO_PUBLIC_URL = the address the emailed link starts with.
